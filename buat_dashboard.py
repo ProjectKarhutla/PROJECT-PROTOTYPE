@@ -189,5 +189,26 @@ def bangun_peta_web():
     grup_udara.add_to(peta)
 
     total_tercatat = len(data_hotspot)
-    baris_panel = [
-        '<div style="position: fixed; top: 12px; left: 55px; z
+   baris_panel = [
+        '<div style="position: fixed; top: 12px; left: 55px; z-index: 9999; ',
+        'background-color: rgba(20, 24, 31, 0.90); color: #FFFFFF; padding: 12px 16px; ',
+        'border-radius: 8px; border-left: 5px solid #E53935; ',
+        'font-family: Segoe UI, Arial, sans-serif; box-shadow: 0 4px 12px rgba(0,0,0,0.4); max-width: 330px;">',
+        '<div style="font-size: 14px; font-weight: bold;">EWS KARHUTLA KALIMANTAN SELATAN</div>',
+        f'<div style="font-size: 11px; color: #B0BEC5; margin-top: 3px;">Pembaruan Terakhir: <b>{waktu_update_str}</b></div>',
+        '<div style="margin-top: 8px; font-size: 12px; display: flex; gap: 12px;">',
+        f'<span>Riwayat Titik: <b>{total_tercatat}</b></span>',
+        f'<span>Lahan Gambut: <b>{jumlah_gambut}</b></span>',
+        '</div>',
+        '<div style="font-size: 10px; color: #90A4AE; margin-top: 6px;">Sumber: NASA FIRMS (VIIRS/MODIS) & Open-Meteo</div>',
+        '</div>'
+    ]
+    panel_info = "".join(baris_panel)
+    peta.get_root().html.add_child(folium.Element(panel_info))
+
+    folium.LayerControl(collapsed=False).add_to(peta)
+    peta.save(FILE_OUTPUT_HTML)
+    print(f"Dashboard web interaktif berhasil diperbarui: {FILE_OUTPUT_HTML}")
+
+if __name__ == "__main__":
+    bangun_peta_web()
