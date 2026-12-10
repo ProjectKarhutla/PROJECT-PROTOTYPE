@@ -4,9 +4,9 @@ on:
   schedule:
     # 1. Jalankan prakiraan cuaca setiap hari pukul 07.00 WITA (23.00 UTC)
     - cron: '0 23 * * *'
-    # 2. Cek titik panas satelit NASA setiap 15 menit
+    # 2. Cek titik panas satelit NASA & kualitas udara setiap 15 menit
     - cron: '*/15 * * * *'
-  
+
   # Memungkinkan Anda menjalankan uji coba secara manual
   workflow_dispatch:
 
@@ -28,25 +28,29 @@ jobs:
 
       - name: Instal pustaka Python & GIS
         run: |
+          pip install --upgrade pip
           pip install -r requirements.txt
 
       - name: Jalankan Prakiraan Risiko Harian (Pukul 07.00 WITA atau Manual)
         if: github.event.schedule == '0 23 * * *' || github.event_name == 'workflow_dispatch'
         env:
           WEBHOOK_PRAKIRAAN: ${{ secrets.WEBHOOK_PRAKIRAAN }}
-        run: |
-          python prakiraan_harian.py
+        run: python prakiraan_harian.py
 
       - name: Jalankan Pemantauan Hotspot NASA & Peta Mini
         env:
           NASA_MAP_KEY: ${{ secrets.NASA_MAP_KEY }}
           WEBHOOK_ALARM: ${{ secrets.WEBHOOK_ALARM }}
-        run: |
-          python cek_hotspot.py
+        run: python cek_hotspot.py
 
-      - name: Simpan Pembaruan Riwayat Hotspot (Anti-Spam)
+      - name: Jalankan Pemantauan Kualitas Udara (ISPU / PM2.5)
+        env:
+          WEBHOOK_ISPU: ${{ secrets.WEBHOOK_ISPU }}
+        run: python pantau_ispu.py
+
+      - name: Simpan Pembaruan Riwayat & Status
         run: |
-          git config --local user.email "github-actions[bot]@users.noreply.github.com"
-          git config --local user.name "github-actions[bot]"
-          git add riwayat_hotspot.json
-          git diff --quiet && git diff --staged --quiet || (git commit -m "Update log hotspot otomatis" && git push)
+          git config --local user.email "action@github.com"
+          git config --local user.name "GitHub Action EWS"
+          git add riwayat_hotspot.json status_ispu.json
+          git diff --quiet && git diff --staged --quiet || (git commit -m "Update log EWS otomatis" && git push)
