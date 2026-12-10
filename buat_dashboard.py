@@ -5,7 +5,7 @@ import requests
 import pandas as pd
 import geopandas as gpd
 import folium
-from folium.plugins import MarkerCluster, Fullscreen, HeatMap
+from folium.plugins import MarkerCluster, Fullscreen, HeatMap, TimestampedGeoJson
 from datetime import datetime, timezone, timedelta
 
 FILE_RIWAYAT = "riwayat_hotspot.json"
@@ -75,48 +75,143 @@ def ambil_status_udara(lat, lon):
             continue
     return 0, 0, 0, "Tidak tersedia", "gray"
 
-def ambil_data_hujan_wilayah(lat, lon, ambang_kering_mm=0.5):
+def ambil_data_hujan_dan_animasi(lat, lon, ambang_kering_mm=0.5):
     """
-    Mengambil prakiraan hujan besok (mm) dan menghitung jumlah hari tanpa hujan
-    berturut-turut (dry spell) hingga hari ini berdasarkan data 7 hari terakhir.
+    Mengambil prakiraan hujan besok (mm), hari tanpa hujan berturut-turut (dry spell),
+    serta seri waktu per jam untuk animasi hujan.
     """
     url = (
         "https://api.open-meteo.com/v1/forecast?"
         f"latitude={lat}&longitude={lon}"
-        "&daily=precipitation_sum&timezone=Asia%2FMakassar&past_days=7&forecast_days=2"
+        "&daily=precipitation_sum"
+        "&hourly=precipitation,wind_speed_10m,wind_direction_10m"
+        "&timezone=Asia%2FMakassar&past_days=7&forecast_days=2"
     )
     for _ in range(2):
         try:
             res = requests.get(url, timeout=15).json()
-            hujan_list = res.get("daily", {}).get("precipitation_sum", [])
-            # Struktur: [H-7, H-6, H-5, H-4, H-3, H-2, H-1, Hari Ini, Besok]
+            daily = res.get("daily", {})
+            hujan_list = daily.get("precipitation_sum", [])
+
+            hujan_besok = None
+            hari_kering = 0
             if len(hujan_list) >= 9:
                 riwayat_hingga_hari_ini = [float(x) if x is not None else 0.0 for x in hujan_list[:-1]]
                 hujan_besok = round(float(hujan_list[-1]) if hujan_list[-1] is not None else 0.0, 1)
-
-                hari_kering = 0
                 for mm in reversed(riwayat_hingga_hari_ini):
                     if mm <= ambang_kering_mm:
                         hari_kering += 1
                     else:
                         break
 
-                return hujan_besok, hari_kering
+            hourly = res.get("hourly", {})
+            times = hourly.get("time", [])
+            precs = hourly.get("precipitation", [])
+            winds = hourly.get("wind_speed_10m", [])
+            dirs = hourly.get("wind_direction_10m", [])
+
+            now_wita = datetime.now(timezone.utc).astimezone(timezone(timedelta(hours=8))).strftime("%Y-%m-%dT%H:00")
+            seri_jam = []
+            for i, t_str in enumerate(times):
+                if t_str >= now_wita:
+                    p_val = float(precs[i]) if i < len(precs) and precs[i] is not None else 0.0
+                    w_val = float(winds[i]) if i < len(winds) and winds[i] is not None else 5.0
+                    d_val = float(dirs[i]) if i < len(dirs) and dirs[i] is not None else 0.0
+                    seri_jam.append({
+                        "time": t_str,
+                        "prec": round(p_val, 2),
+                        "wind": round(w_val, 1),
+                        "dir": round(d_val, 1)
+                    })
+                if len(seri_jam) >= 12:
+                    break
+
+            return hujan_besok, hari_kering, seri_jam
         except Exception:
             continue
-    return None, 0
+    return None, 0, []
 
-def warna_curah_hujan(mm):
-    if mm is None:
-        return "#CFD8DC"
-    if mm >= 20.0:
-        return "#0D47A1"
-    elif mm >= 5.0:
-        return "#1E88E5"
-    elif mm > 0.5:
-        return "#64B5F6"
-    else:
-        return "#E3F2FD"
+def geser_lon_lat(lat, lon, jarak_km, bearing_deg):
+    R = 6371.0
+    lat1 = math.radians(lat)
+    lon1 = math.radians(lon)
+    brng = math.radians(bearing_deg)
+    d_r = jarak_km / R
+
+    lat2 = math.asin(
+        math.sin(lat1) * math.cos(d_r) +
+        math.cos(lat1) * math.sin(d_r) * math.cos(brng)
+    )
+    lon2 = lon1 + math.atan2(
+        math.sin(brng) * math.sin(d_r) * math.cos(lat1),
+        math.cos(d_r) - math.sin(lat1) * math.sin(lat2)
+    )
+    return round(math.degrees(lat2), 5), round(math.degrees(lon2), 5)
+
+def buat_layer_animasi_hujan(seri_per_wilayah):
+    features = []
+    for nama_kab, info in seri_per_wilayah.items():
+        lat0 = info["lat"]
+        lon0 = info["lon"]
+        for jam in info.get("seri_jam", []):
+            prec = jam["prec"]
+            arah_tiup = (jam["dir"] + 180.0) % 360.0
+            geser_km = min(18.0, jam["wind"] * 0.45)
+            lat_pos, lon_pos = geser_lon_lat(lat0, lon0, geser_km, arah_tiup)
+
+            if prec >= 5.0:
+                warna = "#0D47A1"
+                radius = 18
+                label_hujan = f"Hujan Sedang/Lebat ({prec} mm/jam)"
+            elif prec >= 0.5:
+                warna = "#1E88E5"
+                radius = 13
+                label_hujan = f"Hujan Ringan ({prec} mm/jam)"
+            else:
+                warna = "#90CAF9"
+                radius = 7
+                label_hujan = f"Kering / Gerimis Sangat Ringan ({prec} mm/jam)"
+
+            features.append({
+                "type": "Feature",
+                "geometry": {
+                    "type": "Point",
+                    "coordinates": [lon_pos, lat_pos]
+                },
+                "properties": {
+                    "time": jam["time"],
+                    "popup": (
+                        f"<b>{nama_kab}</b><br>"
+                        f"Waktu: {jam['time'].replace('T', ' ')} WITA<br>"
+                        f"Status: {label_hujan}<br>"
+                        f"Angin: {jam['wind']} km/jam"
+                    ),
+                    "icon": "circle",
+                    "iconstyle": {
+                        "fillColor": warna,
+                        "fillOpacity": 0.72 if prec >= 0.5 else 0.35,
+                        "color": "#0D47A1",
+                        "weight": 1.5,
+                        "radius": radius
+                    }
+                }
+            })
+
+    if not features:
+        return None
+
+    return TimestampedGeoJson(
+        {"type": "FeatureCollection", "features": features},
+        period="PT1H",
+        duration="PT1H",
+        add_last_point=False,
+        auto_play=False,
+        loop=True,
+        max_speed=3,
+        loop_button=True,
+        date_options="YYYY-MM-DD HH:mm",
+        time_slider_drag_update=True
+    )
 
 def ambil_angin_hotspot(lat, lon):
     url = (
@@ -144,21 +239,8 @@ def arah_kompas(derajat):
     return nama_arah[indeks]
 
 def geser_koordinat(lat, lon, jarak_km, bearing_deg):
-    R = 6371.0
-    lat1 = math.radians(lat)
-    lon1 = math.radians(lon)
-    brng = math.radians(bearing_deg)
-    d_r = jarak_km / R
-
-    lat2 = math.asin(
-        math.sin(lat1) * math.cos(d_r) +
-        math.cos(lat1) * math.sin(d_r) * math.cos(brng)
-    )
-    lon2 = lon1 + math.atan2(
-        math.sin(brng) * math.sin(d_r) * math.cos(lat1),
-        math.cos(d_r) - math.sin(lat1) * math.sin(lat2)
-    )
-    return [round(math.degrees(lat2), 5), round(math.degrees(lon2), 5)]
+    lat2, lon2 = geser_lon_lat(lat, lon, jarak_km, bearing_deg)
+    return [lat2, lon2]
 
 def hitung_jarak_km(lat1, lon1, lat2, lon2):
     R = 6371.0
@@ -252,16 +334,17 @@ def bangun_peta_web():
         try:
             kolom_nama = "KAB" if "KAB" in gdf_kab.columns else gdf_kab.columns[0]
 
-            # Hitung curah hujan besok & hari tanpa hujan per nama kabupaten
             gdf_dissolved = gdf_kab.dissolve(by=kolom_nama, as_index=False)
             for _, row in gdf_dissolved.iterrows():
                 nama_kab = str(row[kolom_nama]).strip()
                 centroid = row.geometry.centroid
-                hujan_besok, hari_kering = ambil_data_hujan_wilayah(centroid.y, centroid.x)
+                hujan_besok, hari_kering, seri_jam = ambil_data_hujan_dan_animasi(centroid.y, centroid.x)
                 info_hujan_wilayah[nama_kab] = {
                     "hujan_besok": hujan_besok,
                     "hari_kering": hari_kering,
-                    "warna_hujan": warna_curah_hujan(hujan_besok)
+                    "lat": round(float(centroid.y), 5),
+                    "lon": round(float(centroid.x), 5),
+                    "seri_jam": seri_jam
                 }
 
             def ambil_info(nama, field, default):
@@ -289,9 +372,6 @@ def bangun_peta_web():
             gdf_kab["warna_risiko"] = gdf_kab[kolom_nama].apply(
                 lambda n: ambil_info(n, "warna", "#FF6F00")
             )
-            gdf_kab["warna_hujan"] = gdf_kab[kolom_nama].apply(
-                lambda n: ambil_hujan(n, "warna_hujan", "#64B5F6")
-            )
 
             # 1. Layer Prediksi Kerawanan Titik Api per Kabupaten (Choropleth)
             folium.GeoJson(
@@ -315,30 +395,15 @@ def bangun_peta_web():
                 )
             ).add_to(peta)
 
-            # 2. Layer Prakiraan Curah Hujan Besok (mm)
-            folium.GeoJson(
-                gdf_kab,
-                name=f"Prakiraan Curah Hujan ({tgl_prediksi})",
-                show=False,
-                style_function=lambda feature: {
-                    "fillColor": feature["properties"].get("warna_hujan", "#64B5F6"),
-                    "fillOpacity": 0.50,
-                    "color": "#0D47A1",
-                    "weight": 1.5
-                },
-                highlight_function=lambda feature: {
-                    "weight": 2.8,
-                    "fillOpacity": 0.70
-                },
-                tooltip=folium.GeoJsonTooltip(
-                    fields=[kolom_nama, "info_cuaca", "info_kekeringan"],
-                    aliases=["Wilayah:", "Prakiraan:", "Status Kering:"],
-                    style="font-family: Arial, sans-serif; font-size: 12px; padding: 8px;"
-                )
-            ).add_to(peta)
+            # 2. Layer Animasi Curah Hujan Per Jam
+            anim_hujan = buat_layer_animasi_hujan(info_hujan_wilayah)
+            if anim_hujan is not None:
+                grup_anim_hujan = folium.FeatureGroup(name="Animasi Curah Hujan Per Jam", show=True)
+                anim_hujan.add_to(grup_anim_hujan)
+                grup_anim_hujan.add_to(peta)
 
         except Exception as e:
-            print(f"Gagal memuat layer kabupaten/curah hujan di web: {e}")
+            print(f"Gagal memuat layer kabupaten/animasi hujan di web: {e}")
 
     # 3. Layer Lahan Gambut Opsional
     gdf_gambut = muat_geojson_wgs84(FILE_GAMBUT)
@@ -517,7 +582,7 @@ def bangun_peta_web():
     peta.get_root().html.add_child(folium.Element("".join(baris_panel)))
 
     baris_legenda = [
-        '<div style="position: fixed; bottom: 28px; left: 12px; z-index: 9999; ',
+        '<div style="position: fixed; bottom: 72px; left: 12px; z-index: 9999; ',
         'background-color: rgba(255, 255, 255, 0.93); color: #263238; padding: 10px 14px; ',
         'border-radius: 8px; border: 1px solid #CFD8DC; font-family: Segoe UI, Arial, sans-serif; ',
         'font-size: 11px; box-shadow: 0 2px 8px rgba(0,0,0,0.2);">',
@@ -526,12 +591,8 @@ def bangun_peta_web():
         '<div><span style="display:inline-block;width:12px;height:12px;background:#E65100;margin-right:6px;border-radius:2px;"></span>Tinggi (55% - 74%)</div>',
         '<div><span style="display:inline-block;width:12px;height:12px;background:#FBC02D;margin-right:6px;border-radius:2px;"></span>Sedang (35% - 54%)</div>',
         '<div><span style="display:inline-block;width:12px;height:12px;background:#2E7D32;margin-right:6px;border-radius:2px;"></span>Rendah (< 35%)</div>',
-        '<div style="margin-top:6px;padding-top:6px;border-top:1px solid #ECEFF1;font-weight:bold;">Curah Hujan (mm)</div>',
-        '<div><span style="display:inline-block;width:12px;height:12px;background:#0D47A1;margin-right:6px;border-radius:2px;"></span>Lebat (≥ 20 mm)</div>',
-        '<div><span style="display:inline-block;width:12px;height:12px;background:#1E88E5;margin-right:6px;border-radius:2px;"></span>Sedang (5 - 19.9 mm)</div>',
-        '<div><span style="display:inline-block;width:12px;height:12px;background:#64B5F6;margin-right:6px;border-radius:2px;"></span>Ringan (0.6 - 4.9 mm)</div>',
-        '<div><span style="display:inline-block;width:12px;height:12px;background:#E3F2FD;border:1px solid #90CAF9;margin-right:6px;border-radius:2px;"></span>Kering / Nihil (≤ 0.5 mm)</div>',
-        '<div style="margin-top:6px;padding-top:6px;border-top:1px solid #ECEFF1;"><span style="display:inline-block;width:12px;height:12px;background:#78909C;margin-right:6px;border-radius:2px;"></span>Trajektori Asap (Wind Plume)</div>',
+        '<div style="margin-top:6px;padding-top:6px;border-top:1px solid #ECEFF1;"><span style="display:inline-block;width:12px;height:12px;background:#1E88E5;margin-right:6px;border-radius:50%;"></span>Animasi Hujan Per Jam</div>',
+        '<div style="margin-top:4px;"><span style="display:inline-block;width:12px;height:12px;background:#78909C;margin-right:6px;border-radius:2px;"></span>Trajektori Asap (Wind Plume)</div>',
         '</div>'
     ]
     peta.get_root().html.add_child(folium.Element("".join(baris_legenda)))
