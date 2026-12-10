@@ -82,7 +82,7 @@ def cek_overlay_spasial(lat, lon, gdf_kab, gdf_gambut, gdf_kawasan):
     if gdf_kab is not None:
         hasil_kab = gdf_kab[gdf_kab.contains(titik)]
         if not hasil_kab.empty:
-            for kol in ["WADMKK", "NAMOBJ", "KAB_KOTA", "NAME_2", "Kabupaten", "NAME"]:
+            for kol in ["KAB", "WADMKK", "NAMOBJ", "KAB_KOTA", "KABUPATEN", "NAME_2"]:
                 if kol in hasil_kab.columns:
                     nama_kab = str(hasil_kab.iloc[0][kol])
                     break
