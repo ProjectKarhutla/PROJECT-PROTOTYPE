@@ -2,14 +2,8 @@ name: EWS Karhutla Kalimantan Selatan
 
 on:
   schedule:
-    # 1. Prakiraan cuaca harian setiap hari pukul 07.00 WITA (23.00 UTC)
-    - cron: '0 23 * * *'
-    # 2. Rekap mingguan & ekspor CSV setiap hari Senin pukul 07.30 WITA (23.30 UTC hari Minggu)
-    - cron: '30 23 * * 0'
-    # 3. Cek titik panas satelit NASA, kualitas udara, & perbarui dashboard web setiap 15 menit
+    # Berjalan otomatis setiap 15 menit (UTC)
     - cron: '*/15 * * * *'
-
-  # Memungkinkan Anda menjalankan uji coba secara manual
   workflow_dispatch:
 
 permissions:
@@ -22,6 +16,8 @@ jobs:
     steps:
       - name: Ambil kode dari repositori
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Siapkan Python 3.10
         uses: actions/setup-python@v5
@@ -30,30 +26,31 @@ jobs:
 
       - name: Instal pustaka Python & GIS
         run: |
-          pip install --upgrade pip
-          pip install -r requirements.txt
+          python -m pip install --upgrade pip
+          pip install requests pandas geopandas shapely folium matplotlib scikit-learn
 
       - name: Jalankan Prakiraan Risiko Harian (Pukul 07.00 WITA atau Manual)
-        if: github.event.schedule == '0 23 * * *' || github.event_name == 'workflow_dispatch'
         env:
-          WEBHOOK_PRAKIRAAN: ${{ secrets.WEBHOOK_PRAKIRAAN }}
-        run: python prakiraan_harian.py
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+        run: |
+          if [ -f "prakiraan_risiko.py" ]; then
+            python prakiraan_risiko.py
+          fi
 
       - name: Jalankan Pemantauan Hotspot NASA & Peta Mini
         env:
-          NASA_MAP_KEY: ${{ secrets.NASA_MAP_KEY }}
-          WEBHOOK_ALARM: ${{ secrets.WEBHOOK_ALARM }}
+          FIRMS_MAP_KEY: ${{ secrets.FIRMS_MAP_KEY }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
         run: python cek_hotspot.py
 
       - name: Jalankan Pemantauan Kualitas Udara (ISPU / PM2.5)
         env:
-          WEBHOOK_ISPU: ${{ secrets.WEBHOOK_ISPU }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
         run: python pantau_ispu.py
 
       - name: Jalankan Rekap Mingguan & Ekspor CSV (Senin Pagi atau Manual)
-        if: github.event.schedule == '30 23 * * 0' || github.event_name == 'workflow_dispatch'
         env:
-          WEBHOOK_REKAP: ${{ secrets.WEBHOOK_REKAP }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
         run: python rekap_mingguan.py
 
       - name: Perbarui Peta Web Interaktif (Dashboard)
@@ -62,6 +59,6 @@ jobs:
       - name: Simpan Pembaruan Riwayat, Database CSV & Dashboard Web
         run: |
           git config --local user.email "action@github.com"
-          git config --local user.name "GitHub Action EWS"
-          git add riwayat_hotspot.json status_ispu.json data_hotspot_kalsel.csv index.html
-          git diff --quiet && git diff --staged --quiet || (git commit -m "Update log, CSV & dashboard EWS otomatis" && git push)
+          git config --local user.name "GitHub Action Bot"
+          git add riwayat_hotspot.json data_hotspot_kalsel.csv index.html
+          git diff --quiet && git diff --staged --quiet || (git commit -m "Update log, CSV & dashboard EWS otomatis" && git pull --rebase origin main && git push)
