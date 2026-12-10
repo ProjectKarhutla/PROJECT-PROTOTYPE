@@ -7,6 +7,7 @@ from folium.plugins import MarkerCluster, Fullscreen
 from datetime import datetime, timezone, timedelta
 
 FILE_RIWAYAT = "riwayat_hotspot.json"
+FILE_PREDIKSI = "prediksi_risiko.json"
 FILE_OUTPUT_HTML = "index.html"
 
 FILE_KABUPATEN = "data_spasial/batas_kabupaten.geojson"
@@ -30,15 +31,14 @@ def muat_geojson_wgs84(path_file):
         gdf = gdf.to_crs(epsg=4326)
     return gdf
 
-def muat_riwayat():
-    if os.path.exists(FILE_RIWAYAT):
+def muat_json(path_file, default_val):
+    if os.path.exists(path_file):
         try:
-            with open(FILE_RIWAYAT, "r") as f:
-                data = json.load(f)
-            return [item for item in data if isinstance(item, dict)]
+            with open(path_file, "r") as f:
+                return json.load(f)
         except Exception:
-            return []
-    return []
+            return default_val
+    return default_val
 
 def ambil_status_udara(lat, lon):
     url = (
@@ -76,6 +76,10 @@ def bangun_peta_web():
     dt_wita = datetime.now(timezone.utc).astimezone(timezone(timedelta(hours=8)))
     waktu_update_str = dt_wita.strftime("%d %b %Y, %H:%M WITA")
 
+    data_prediksi = muat_json(FILE_PREDIKSI, {})
+    wilayah_prediksi = data_prediksi.get("wilayah", {}) if isinstance(data_prediksi, dict) else {}
+    tgl_prediksi = data_prediksi.get("tanggal_prediksi", "Besok") if isinstance(data_prediksi, dict) else "Besok"
+
     peta = folium.Map(
         location=[-3.05, 115.35],
         zoom_start=8,
@@ -84,16 +88,16 @@ def bangun_peta_web():
     )
 
     folium.TileLayer(
-        tiles="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
-        attr="Esri World Imagery",
-        name="Citra Satelit (Esri)",
+        tiles="OpenStreetMap",
+        name="Peta Jalan (OpenStreetMap)",
         overlay=False,
         control=True
     ).add_to(peta)
 
     folium.TileLayer(
-        tiles="OpenStreetMap",
-        name="Peta Jalan (OpenStreetMap)",
+        tiles="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+        attr="Esri World Imagery",
+        name="Citra Satelit (Esri)",
         overlay=False,
         control=True
     ).add_to(peta)
@@ -110,123 +114,51 @@ def bangun_peta_web():
     gdf_kab = muat_geojson_wgs84(FILE_KABUPATEN)
     if gdf_kab is not None:
         try:
+            kolom_nama = "KAB" if "KAB" in gdf_kab.columns else gdf_kab.columns[0]
+
+            def ambil_info(nama, field, default):
+                info = wilayah_prediksi.get(str(nama).strip(), {})
+                return info.get(field, default)
+
+            gdf_kab["info_risiko"] = gdf_kab[kolom_nama].apply(
+                lambda n: f"{ambil_info(n, 'kategori', 'N/A')} ({ambil_info(n, 'probabilitas', 0)}%)"
+            )
+            gdf_kab["info_cuaca"] = gdf_kab[kolom_nama].apply(
+                lambda n: (
+                    f"Suhu Max {ambil_info(n, 'suhu_max', '-')}°C | "
+                    f"RH Min {ambil_info(n, 'kelembapan_min', '-')}% | "
+                    f"Hujan {ambil_info(n, 'hujan_mm', '-')} mm"
+                )
+            )
+            gdf_kab["warna_risiko"] = gdf_kab[kolom_nama].apply(
+                lambda n: ambil_info(n, "warna", "#FF6F00")
+            )
+
             folium.GeoJson(
                 gdf_kab,
-                name="Batas Kabupaten/Kota",
-                style_function=lambda x: {
-                    "fillColor": "#FF6F00",
-                    "fillOpacity": 0.05,
-                    "color": "#FF6F00",
-                    "weight": 2.2,
-                    "dashArray": "6, 4"
+                name=f"Prediksi Kerawanan Titik Api ({tgl_prediksi})",
+                style_function=lambda feature: {
+                    "fillColor": feature["properties"].get("warna_risiko", "#FF6F00"),
+                    "fillOpacity": 0.35,
+                    "color": "#37474F",
+                    "weight": 1.8,
+                    "dashArray": "5, 3"
+                },
+                highlight_function=lambda feature: {
+                    "weight": 3,
+                    "fillOpacity": 0.55
                 },
                 tooltip=folium.GeoJsonTooltip(
-                    fields=["KAB"],
-                    aliases=["Wilayah:"]
-                ) if "KAB" in gdf_kab.columns else None
+                    fields=[kolom_nama, "info_risiko", "info_cuaca"],
+                    aliases=["Wilayah:", "Potensi Karhutla:", "Prakiraan Besok:"],
+                    style="font-family: Arial, sans-serif; font-size: 12px; padding: 8px;"
+                )
             ).add_to(peta)
         except Exception as e:
-            print(f"Gagal memuat layer kabupaten di web: {e}")
+            print(f"Gagal memuat layer prediksi kabupaten di web: {e}")
 
     gdf_gambut = muat_geojson_wgs84(FILE_GAMBUT)
     if gdf_gambut is not None:
         try:
             folium.GeoJson(
                 gdf_gambut,
-                name="Kesatuan Hidrologis Gambut (KHG)",
-                style_function=lambda x: {
-                    "fillColor": "#8B4513",
-                    "color": "#D84315",
-                    "weight": 1.2,
-                    "fillOpacity": 0.25
-                }
-            ).add_to(peta)
-        except Exception as e:
-            print(f"Gagal memuat layer gambut di web: {e}")
-
-    grup_hotspot = folium.FeatureGroup(name="Titik Panas (Hotspot Satelit)", show=True)
-    klaster_marker = MarkerCluster().add_to(grup_hotspot)
-
-    data_hotspot = muat_riwayat()
-    jumlah_gambut = 0
-
-    for item in data_hotspot:
-        lat = item.get("latitude")
-        lon = item.get("longitude")
-        if lat is None or lon is None:
-            continue
-
-        is_gambut = item.get("is_gambut", False)
-        if is_gambut:
-            jumlah_gambut += 1
-
-        warna_ikon = "darkred" if is_gambut else "red"
-        baris_popup_hs = [
-            '<div style="font-family: Arial, sans-serif; font-size: 12px; width: 230px;">',
-            '<h4 style="margin:0 0 6px 0; color:#B71C1C;">Detail Titik Panas</h4>',
-            f'<b>Wilayah:</b> {item.get("kabupaten", "Kalimantan Selatan")}<br>',
-            f'<b>Tipe Lahan:</b> {item.get("status_gambut", "-")}<br>',
-            f'<b>Waktu:</b> {item.get("waktu_wita", "-")}<br>',
-            f'<b>Satelit:</b> {item.get("satelit", "-")}<br>',
-            f'<b>Energi Api (FRP):</b> {item.get("frp", 0)} MW<br>',
-            f'<b>Koordinat:</b> {lat}, {lon}<br>',
-            '<hr style="margin:6px 0;">',
-            f'<a href="https://www.google.com/maps?q={lat},{lon}" target="_blank">Buka di Google Maps</a>',
-            '</div>'
-        ]
-        popup_html = "".join(baris_popup_hs)
-
-        folium.Marker(
-            location=[lat, lon],
-            popup=folium.Popup(popup_html, max_width=260),
-            icon=folium.Icon(color=warna_ikon, icon="fire", prefix="fa")
-        ).add_to(klaster_marker)
-
-    grup_hotspot.add_to(peta)
-
-    grup_udara = folium.FeatureGroup(name="Kualitas Udara Perkotaan (PM2.5)", show=True)
-    for kota in TITIK_PANTAU_UDARA:
-        pm25, pm10, co, status_str, warna_kota = ambil_status_udara(kota["lat"], kota["lon"])
-        baris_popup_udara = [
-            '<div style="font-family: Arial, sans-serif; font-size: 12px; width: 210px;">',
-            f'<h4 style="margin:0 0 6px 0; color:#1565C0;">{kota["nama"]}</h4>',
-            f'<b>Status Udara:</b> {status_str}<br>',
-            f'<b>PM2.5:</b> {pm25:.1f} ug/m3<br>',
-            f'<b>PM10:</b> {pm10:.1f} ug/m3<br>',
-            f'<b>Karbon Monoksida (CO):</b> {co:.0f} ug/m3',
-            '</div>'
-        ]
-        popup_udara = "".join(baris_popup_udara)
-
-        folium.Marker(
-            location=[kota["lat"], kota["lon"]],
-            popup=folium.Popup(popup_udara, max_width=240),
-            icon=folium.Icon(color=warna_kota, icon="cloud", prefix="fa")
-        ).add_to(grup_udara)
-
-    grup_udara.add_to(peta)
-
-    total_tercatat = len(data_hotspot)
-    baris_panel = [
-        '<div style="position: fixed; top: 12px; left: 55px; z-index: 9999; ',
-        'background-color: rgba(20, 24, 31, 0.90); color: #FFFFFF; padding: 12px 16px; ',
-        'border-radius: 8px; border-left: 5px solid #E53935; ',
-        'font-family: Segoe UI, Arial, sans-serif; box-shadow: 0 4px 12px rgba(0,0,0,0.4); max-width: 330px;">',
-        '<div style="font-size: 14px; font-weight: bold;">EWS KARHUTLA KALIMANTAN SELATAN</div>',
-        f'<div style="font-size: 11px; color: #B0BEC5; margin-top: 3px;">Pembaruan Terakhir: <b>{waktu_update_str}</b></div>',
-        '<div style="margin-top: 8px; font-size: 12px; display: flex; gap: 12px;">',
-        f'<span>Riwayat Titik: <b>{total_tercatat}</b></span>',
-        f'<span>Lahan Gambut: <b>{jumlah_gambut}</b></span>',
-        '</div>',
-        '<div style="font-size: 10px; color: #90A4AE; margin-top: 6px;">Sumber: NASA FIRMS (VIIRS/MODIS) & Open-Meteo</div>',
-        '</div>'
-    ]
-    panel_info = "".join(baris_panel)
-    peta.get_root().html.add_child(folium.Element(panel_info))
-
-    folium.LayerControl(collapsed=False).add_to(peta)
-    peta.save(FILE_OUTPUT_HTML)
-    print(f"Dashboard web interaktif berhasil diperbarui: {FILE_OUTPUT_HTML}")
-
-if __name__ == "__main__":
-    bangun_peta_web()
