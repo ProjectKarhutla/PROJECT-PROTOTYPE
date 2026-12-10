@@ -19,6 +19,13 @@ AREA_KALSEL = "114.30,-4.20,116.65,-1.30"
 FILE_RIWAYAT = "riwayat_hotspot.json"
 FILE_GEOJSON = "batas_wilayah.geojson"
 
+DAFTAR_SATELIT = [
+    {"kode": "VIIRS_SNPP_NRT", "nama": "VIIRS (Suomi NPP)", "tipe": "viirs"},
+    {"kode": "VIIRS_NOAA20_NRT", "nama": "VIIRS (NOAA-20)", "tipe": "viirs"},
+    {"kode": "VIIRS_NOAA21_NRT", "nama": "VIIRS (NOAA-21)", "tipe": "viirs"},
+    {"kode": "MODIS_NRT", "nama": "MODIS (Terra/Aqua)", "tipe": "modis"}
+]
+
 def muat_riwayat():
     if os.path.exists(FILE_RIWAYAT):
         with open(FILE_RIWAYAT, "r") as f:
@@ -104,19 +111,41 @@ def jalankan_pemantauan():
         print("Error: NASA_MAP_KEY atau WEBHOOK_ALARM belum diatur di GitHub Secrets.")
         return
 
-    url_nasa = f"https://firms.modaps.eosdis.nasa.gov/api/area/csv/{NASA_MAP_KEY}/VIIRS_SNPP_NRT/{AREA_KALSEL}/1"
-    res = requests.get(url_nasa, timeout=20)
-    
-    if res.status_code != 200:
-        print("Gagal terhubung ke API NASA FIRMS:", res.text)
+    kumpulan_df = []
+
+    for sat in DAFTAR_SATELIT:
+        url_nasa = f"https://firms.modaps.eosdis.nasa.gov/api/area/csv/{NASA_MAP_KEY}/{sat['kode']}/{AREA_KALSEL}/1"
+        try:
+            res = requests.get(url_nasa, timeout=20)
+            if res.status_code == 200 and res.text.strip():
+                df_sat = pd.read_csv(StringIO(res.text))
+                if not df_sat.empty:
+                    df_sat["sumber_satelit"] = sat["nama"]
+                    df_sat["tipe_sensor"] = sat["tipe"]
+                    kumpulan_df.append(df_sat)
+            else:
+                print(f"Peringatan pada {sat['nama']}: HTTP {res.status_code}")
+        except Exception as e:
+            print(f"Gagal mengakses {sat['nama']}: {e}")
+
+    if not kumpulan_df:
+        print("Aman: Tidak ada titik panas dari keempat satelit di Kalimantan Selatan dalam 24 jam terakhir.")
         return
 
-    df = pd.read_csv(StringIO(res.text))
-    if df.empty:
-        print("Aman: Tidak ada titik panas di Kalimantan Selatan dalam 24 jam terakhir.")
-        return
+    df = pd.concat(kumpulan_df, ignore_index=True)
 
-    df_valid = df[df["confidence"].isin(["n", "h"])].copy()
+    # Filter tingkat kepercayaan: VIIRS ('n' atau 'h') dan MODIS (confidence >= 60%)
+    def validasi_kepercayaan(row):
+        conf = str(row["confidence"]).strip().lower()
+        if row["tipe_sensor"] == "viirs":
+            return conf in ["n", "h"]
+        else:
+            try:
+                return float(conf) >= 60.0
+            except ValueError:
+                return False
+
+    df_valid = df[df.apply(validasi_kepercayaan, axis=1)].copy()
     if df_valid.empty:
         print("Tidak ada titik panas dengan tingkat kepercayaan sedang/tinggi.")
         return
@@ -130,8 +159,9 @@ def jalankan_pemantauan():
         lon = round(float(row["longitude"]), 5)
         tgl = str(row["acq_date"])
         jam = str(row["acq_time"]).zfill(4)
+        satelit_nama = row["sumber_satelit"]
         
-        id_hotspot = f"{lat}_{lon}_{tgl}_{jam}"
+        id_hotspot = f"{lat}_{lon}_{tgl}_{jam}_{row['tipe_sensor']}"
         if id_hotspot in riwayat:
             continue
 
@@ -142,7 +172,13 @@ def jalankan_pemantauan():
         dt_wita = dt_utc.astimezone(timezone(timedelta(hours=8)))
         waktu_wita_str = dt_wita.strftime("%d %b %Y, %H:%M WITA")
 
-        conf_label = "🔴 TINGGI (High)" if row["confidence"] == "h" else "🟠 SEDANG (Nominal)"
+        conf_raw = str(row["confidence"]).strip().lower()
+        if row["tipe_sensor"] == "viirs":
+            conf_label = "🔴 TINGGI (High)" if conf_raw == "h" else "🟠 SEDANG (Nominal)"
+        else:
+            nilai_conf = float(conf_raw)
+            conf_label = f"🔴 TINGGI ({nilai_conf:.0f}%)" if nilai_conf >= 80 else f"🟠 SEDANG ({nilai_conf:.0f}%)"
+
         frp = row["frp"]
         nama_wilayah = deteksi_kabupaten(lat, lon, gdf_wilayah)
         kec_angin, derajat_angin, arah_rambatan = ambil_angin_lokal(lat, lon)
@@ -156,15 +192,16 @@ def jalankan_pemantauan():
             "color": 15158332,
             "fields": [
                 {"name": "📍 Wilayah Administrasi", "value": f"**{nama_wilayah}**", "inline": True},
+                {"name": "🛰️ Satelit & Sensor", "value": f"`{satelit_nama}`", "inline": True},
                 {"name": "🎯 Tingkat Kepercayaan", "value": conf_label, "inline": True},
                 {"name": "💥 Energi Api (FRP)", "value": f"`{frp} MW`", "inline": True},
                 {"name": "🌐 Koordinat (Lat, Lon)", "value": f"`{lat}, {lon}`", "inline": True},
                 {"name": "🕒 Waktu Pantau Satelit", "value": waktu_wita_str, "inline": True},
-                {"name": "💨 Angin & Arah Rambatan", "value": f"`{kec_angin} km/j` menuju **{arah_rambatan}**", "inline": True},
+                {"name": "💨 Angin & Arah Rambatan", "value": f"`{kec_angin} km/j` menuju **{arah_rambatan}**", "inline": False},
                 {"name": "🗺️ Navigasi Lapangan", "value": f"[Buka Titik Lokasi di Google Maps]({gmaps_url})", "inline": False}
             ],
             "image": {"url": f"attachment://{file_peta}"},
-            "footer": {"text": "Sumber: NASA FIRMS (VIIRS 375m) & Open-Meteo • EWS Karhutla Kalsel"}
+            "footer": {"text": "Sumber: NASA FIRMS (Multi-Satelit) & Open-Meteo • EWS Karhutla Kalsel"}
         }
 
         payload = {
@@ -182,7 +219,7 @@ def jalankan_pemantauan():
             )
 
         if response_discord.status_code in [200, 204]:
-            print(f"Alarm terkirim untuk titik {lat}, {lon} ({nama_wilayah})")
+            print(f"Alarm terkirim untuk titik {lat}, {lon} ({satelit_nama})")
         else:
             print(f"Gagal mengirim alarm: {response_discord.text}")
 
