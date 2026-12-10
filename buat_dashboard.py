@@ -76,7 +76,7 @@ def ambil_status_udara(lat, lon):
 def ambil_angin_hotspot(lat, lon):
     url = (
         "https://api.open-meteo.com/v1/forecast?"
-        f"latitude={lat}&longitude={lon}&current=wind_speed_10m,wind_direction_10m"
+        f"latitude={lat}&longitude={lon}¤t=wind_speed_10m,wind_direction_10m"
     )
     for _ in range(2):
         try:
@@ -178,8 +178,215 @@ def bangun_peta_web():
 
     Fullscreen(position="topright").add_to(peta)
 
-    # 1. Layer Prediksi Kerawanan Titik Api per Kabupaten (Choropleth)
     gdf_kab = muat_geojson_wgs84(FILE_KABUPATEN)
     if gdf_kab is not None:
         try:
-            kolom_nama = "KAB" if "KAB"
+            kolom_nama = "KAB" if "KAB" in gdf_kab.columns else gdf_kab.columns[0]
+
+            def ambil_info(nama, field, default):
+                info = wilayah_prediksi.get(str(nama).strip(), {})
+                return info.get(field, default)
+
+            gdf_kab["info_risiko"] = gdf_kab[kolom_nama].apply(
+                lambda n: f"{ambil_info(n, 'kategori', 'N/A')} ({ambil_info(n, 'probabilitas', 0)}%)"
+            )
+            gdf_kab["info_cuaca"] = gdf_kab[kolom_nama].apply(
+                lambda n: (
+                    f"Suhu Max {ambil_info(n, 'suhu_max', '-')}°C | "
+                    f"RH Min {ambil_info(n, 'kelembapan_min', '-')}% | "
+                    f"Hujan {ambil_info(n, 'hujan_mm', '-')} mm"
+                )
+            )
+            gdf_kab["warna_risiko"] = gdf_kab[kolom_nama].apply(
+                lambda n: ambil_info(n, "warna", "#FF6F00")
+            )
+
+            folium.GeoJson(
+                gdf_kab,
+                name=f"Prediksi Kerawanan Titik Api ({tgl_prediksi})",
+                style_function=lambda feature: {
+                    "fillColor": feature["properties"].get("warna_risiko", "#FF6F00"),
+                    "fillOpacity": 0.35,
+                    "color": "#37474F",
+                    "weight": 1.8,
+                    "dashArray": "5, 3"
+                },
+                highlight_function=lambda feature: {
+                    "weight": 3,
+                    "fillOpacity": 0.55
+                },
+                tooltip=folium.GeoJsonTooltip(
+                    fields=[kolom_nama, "info_risiko", "info_cuaca"],
+                    aliases=["Wilayah:", "Potensi Karhutla:", "Prakiraan Besok:"],
+                    style="font-family: Arial, sans-serif; font-size: 12px; padding: 8px;"
+                )
+            ).add_to(peta)
+        except Exception as e:
+            print(f"Gagal memuat layer prediksi kabupaten di web: {e}")
+
+    gdf_gambut = muat_geojson_wgs84(FILE_GAMBUT)
+    if gdf_gambut is not None:
+        try:
+            folium.GeoJson(
+                gdf_gambut,
+                name="Kesatuan Hidrologis Gambut (KHG)",
+                style_function=lambda x: {
+                    "fillColor": "#8B4513",
+                    "color": "#D84315",
+                    "weight": 1.2,
+                    "fillOpacity": 0.25
+                }
+            ).add_to(peta)
+        except Exception as e:
+            print(f"Gagal memuat layer gambut di web: {e}")
+
+    grup_hotspot = folium.FeatureGroup(name="Titik Panas (Hotspot Satelit)", show=True)
+    grup_asap = folium.FeatureGroup(name="Pemodelan Sebaran Asap (Wind Plume)", show=True)
+    klaster_marker = MarkerCluster().add_to(grup_hotspot)
+
+    raw_riwayat = muat_json(FILE_RIWAYAT, [])
+    data_hotspot = [item for item in raw_riwayat if isinstance(item, dict)] if isinstance(raw_riwayat, list) else []
+    jumlah_gambut = 0
+    peringatan_asap_kota = []
+
+    for idx_hs, item in enumerate(data_hotspot):
+        lat = item.get("latitude")
+        lon = item.get("longitude")
+        if lat is None or lon is None:
+            continue
+
+        is_gambut = item.get("is_gambut", False)
+        if is_gambut:
+            jumlah_gambut += 1
+
+        warna_ikon = "darkred" if is_gambut else "red"
+        baris_popup_hs = [
+            '<div style="font-family: Arial, sans-serif; font-size: 12px; width: 230px;">',
+            '<h4 style="margin:0 0 6px 0; color:#B71C1C;">Detail Titik Panas</h4>',
+            f'<b>Wilayah:</b> {item.get("kabupaten", "Kalimantan Selatan")}<br>',
+            f'<b>Tipe Lahan:</b> {item.get("status_gambut", "-")}<br>',
+            f'<b>Waktu:</b> {item.get("waktu_wita", "-")}<br>',
+            f'<b>Satelit:</b> {item.get("satelit", "-")}<br>',
+            f'<b>Energi Api (FRP):</b> {item.get("frp", 0)} MW<br>',
+            f'<b>Koordinat:</b> {lat}, {lon}<br>',
+            '<hr style="margin:6px 0;">',
+            f'<a href="https://www.google.com/maps?q={lat},{lon}" target="_blank">Buka di Google Maps</a>',
+            '</div>'
+        ]
+        folium.Marker(
+            location=[lat, lon],
+            popup=folium.Popup("".join(baris_popup_hs), max_width=260),
+            icon=folium.Icon(color=warna_ikon, icon="fire", prefix="fa")
+        ).add_to(klaster_marker)
+
+        if idx_hs >= len(data_hotspot) - 25:
+            kecepatan_kmh, arah_datang = ambil_angin_hotspot(lat, lon)
+            if kecepatan_kmh is not None:
+                arah_tiup = (arah_datang + 180.0) % 360.0
+                frp = float(item.get("frp", 5.0) or 5.0)
+                jarak_jangkauan = round(max(10.0, min(35.0, (kecepatan_kmh * 1.1) + (frp * 0.15))), 1)
+                poligon_asap = buat_poligon_kerucut_asap(lat, lon, arah_tiup, jarak_jangkauan)
+
+                kota_kena = []
+                for kota in TITIK_PANTAU_UDARA:
+                    jarak_kota = hitung_jarak_km(lat, lon, kota["lat"], kota["lon"])
+                    if jarak_kota <= jarak_jangkauan * 1.15:
+                        bearing_kota = hitung_bearing(lat, lon, kota["lat"], kota["lon"])
+                        selisih_sudut = abs((bearing_kota - arah_tiup + 180) % 360 - 180)
+                        if selisih_sudut <= 25.0:
+                            kota_kena.append(f"{kota['nama']} (~{jarak_kota:.1f} km)")
+                            if kota["nama"] not in peringatan_asap_kota:
+                                peringatan_asap_kota.append(kota["nama"])
+
+                info_kota_str = ", ".join(kota_kena) if kota_kena else "Tidak mengarah ke pusat kota"
+                popup_asap = (
+                    '<div style="font-family: Arial, sans-serif; font-size: 12px; width: 230px;">'
+                    '<h4 style="margin:0 0 6px 0; color:#455A64;">Simulasi Sebaran Asap</h4>'
+                    f'<b>Sumber Api:</b> {item.get("kabupaten", "-")}<br>'
+                    f'<b>Arah Tiupan:</b> Ke {arah_kompas(arah_tiup)} ({round(arah_tiup)}°)<br>'
+                    f'<b>Kecepatan Angin:</b> {kecepatan_kmh} km/jam<br>'
+                    f'<b>Estimasi Jangkauan:</b> ±{jarak_jangkauan} km<br>'
+                    f'<b>Potensi Paparan Kota:</b> {info_kota_str}'
+                    '</div>'
+                )
+
+                folium.Polygon(
+                    locations=poligon_asap,
+                    color="#546E7A",
+                    weight=1.2,
+                    fill=True,
+                    fill_color="#78909C",
+                    fill_opacity=0.35,
+                    popup=folium.Popup(popup_asap, max_width=250)
+                ).add_to(grup_asap)
+
+    grup_hotspot.add_to(peta)
+    grup_asap.add_to(peta)
+
+    grup_udara = folium.FeatureGroup(name="Kualitas Udara Perkotaan (PM2.5)", show=True)
+    for kota in TITIK_PANTAU_UDARA:
+        pm25, pm10, co, status_str, warna_kota = ambil_status_udara(kota["lat"], kota["lon"])
+        baris_popup_udara = [
+            '<div style="font-family: Arial, sans-serif; font-size: 12px; width: 210px;">',
+            f'<h4 style="margin:0 0 6px 0; color:#1565C0;">{kota["nama"]}</h4>',
+            f'<b>Status Udara:</b> {status_str}<br>',
+            f'<b>PM2.5:</b> {pm25:.1f} ug/m3<br>',
+            f'<b>PM10:</b> {pm10:.1f} ug/m3<br>',
+            f'<b>Karbon Monoksida (CO):</b> {co:.0f} ug/m3',
+            '</div>'
+        ]
+        folium.Marker(
+            location=[kota["lat"], kota["lon"]],
+            popup=folium.Popup("".join(baris_popup_udara), max_width=240),
+            icon=folium.Icon(color=warna_kota, icon="cloud", prefix="fa")
+        ).add_to(grup_udara)
+
+    grup_udara.add_to(peta)
+
+    wilayah_tertinggi = "-"
+    if wilayah_prediksi:
+        top_w = max(wilayah_prediksi.values(), key=lambda x: x.get("probabilitas", 0))
+        wilayah_tertinggi = f"{top_w['kabupaten']} ({top_w['probabilitas']}% - {top_w['kategori']})"
+
+    status_paparan_asap = ", ".join(peringatan_asap_kota) if peringatan_asap_kota else "Aman (Nihil sebaran ke kota)"
+    total_tercatat = len(data_hotspot)
+
+    baris_panel = [
+        '<div style="position: fixed; top: 12px; left: 55px; z-index: 9999; ',
+        'background-color: rgba(20, 24, 31, 0.90); color: #FFFFFF; padding: 12px 16px; ',
+        'border-radius: 8px; border-left: 5px solid #E53935; ',
+        'font-family: Segoe UI, Arial, sans-serif; box-shadow: 0 4px 12px rgba(0,0,0,0.4); max-width: 360px;">',
+        '<div style="font-size: 14px; font-weight: bold;">EWS KARHUTLA KALIMANTAN SELATAN</div>',
+        f'<div style="font-size: 11px; color: #B0BEC5; margin-top: 3px;">Pembaruan Terakhir: <b>{waktu_update_str}</b></div>',
+        '<div style="margin-top: 8px; font-size: 12px; display: flex; gap: 12px;">',
+        f'<span>Riwayat Titik: <b>{total_tercatat}</b></span>',
+        f'<span>Lahan Gambut: <b>{jumlah_gambut}</b></span>',
+        '</div>',
+        f'<div style="font-size: 11px; color: #FFD54F; margin-top: 6px;">Siaga Tertinggi ({tgl_prediksi}): <b>{wilayah_tertinggi}</b></div>',
+        f'<div style="font-size: 11px; color: #80DEEA; margin-top: 3px;">Arah Sebaran Asap: <b>{status_paparan_asap}</b></div>',
+        '<div style="font-size: 10px; color: #90A4AE; margin-top: 4px;">Sumber: NASA FIRMS & Open-Meteo</div>',
+        '</div>'
+    ]
+    peta.get_root().html.add_child(folium.Element("".join(baris_panel)))
+
+    baris_legenda = [
+        '<div style="position: fixed; bottom: 28px; left: 12px; z-index: 9999; ',
+        'background-color: rgba(255, 255, 255, 0.93); color: #263238; padding: 10px 14px; ',
+        'border-radius: 8px; border: 1px solid #CFD8DC; font-family: Segoe UI, Arial, sans-serif; ',
+        'font-size: 11px; box-shadow: 0 2px 8px rgba(0,0,0,0.2);">',
+        f'<div style="font-weight: bold; margin-bottom: 6px;">Potensi Titik Api ({tgl_prediksi})</div>',
+        '<div><span style="display:inline-block;width:12px;height:12px;background:#B71C1C;margin-right:6px;border-radius:2px;"></span>Ekstrem (≥ 75%)</div>',
+        '<div><span style="display:inline-block;width:12px;height:12px;background:#E65100;margin-right:6px;border-radius:2px;"></span>Tinggi (55% - 74%)</div>',
+        '<div><span style="display:inline-block;width:12px;height:12px;background:#FBC02D;margin-right:6px;border-radius:2px;"></span>Sedang (35% - 54%)</div>',
+        '<div><span style="display:inline-block;width:12px;height:12px;background:#2E7D32;margin-right:6px;border-radius:2px;"></span>Rendah (< 35%)</div>',
+        '<div style="margin-top:6px;padding-top:6px;border-top:1px solid #ECEFF1;"><span style="display:inline-block;width:12px;height:12px;background:#78909C;margin-right:6px;border-radius:2px;"></span>Trajektori Asap (Wind Plume)</div>',
+        '</div>'
+    ]
+    peta.get_root().html.add_child(folium.Element("".join(baris_legenda)))
+
+    folium.LayerControl(collapsed=False).add_to(peta)
+    peta.save(FILE_OUTPUT_HTML)
+    print(f"Dashboard web interaktif berhasil diperbarui: {FILE_OUTPUT_HTML}")
+
+if __name__ == "__main__":
+    bangun_peta_web()
