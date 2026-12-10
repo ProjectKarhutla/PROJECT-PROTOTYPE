@@ -76,10 +76,6 @@ def ambil_status_udara(lat, lon):
     return 0, 0, 0, "Tidak tersedia", "gray"
 
 def ambil_data_hujan_dan_animasi(lat, lon, ambang_kering_mm=0.5):
-    """
-    Mengambil prakiraan hujan besok (mm), hari tanpa hujan berturut-turut (dry spell),
-    serta seri waktu per jam untuk animasi hujan.
-    """
     url = (
         "https://api.open-meteo.com/v1/forecast?"
         f"latitude={lat}&longitude={lon}"
@@ -148,7 +144,7 @@ def geser_lon_lat(lat, lon, jarak_km, bearing_deg):
     )
     return round(math.degrees(lat2), 5), round(math.degrees(lon2), 5)
 
-def buat_layer_animasi_hujan(seri_per_wilayah):
+def tambahkan_animasi_hujan(peta, seri_per_wilayah):
     features = []
     for nama_kab, info in seri_per_wilayah.items():
         lat0 = info["lat"]
@@ -198,9 +194,9 @@ def buat_layer_animasi_hujan(seri_per_wilayah):
             })
 
     if not features:
-        return None
+        return
 
-    return TimestampedGeoJson(
+    TimestampedGeoJson(
         {"type": "FeatureCollection", "features": features},
         period="PT1H",
         duration="PT1H",
@@ -211,7 +207,7 @@ def buat_layer_animasi_hujan(seri_per_wilayah):
         loop_button=True,
         date_options="YYYY-MM-DD HH:mm",
         time_slider_drag_update=True
-    )
+    ).add_to(peta)
 
 def ambil_angin_hotspot(lat, lon):
     url = (
@@ -373,7 +369,6 @@ def bangun_peta_web():
                 lambda n: ambil_info(n, "warna", "#FF6F00")
             )
 
-            # 1. Layer Prediksi Kerawanan Titik Api per Kabupaten (Choropleth)
             folium.GeoJson(
                 gdf_kab,
                 name=f"Prediksi Kerawanan Titik Api ({tgl_prediksi})",
@@ -395,17 +390,11 @@ def bangun_peta_web():
                 )
             ).add_to(peta)
 
-            # 2. Layer Animasi Curah Hujan Per Jam
-            anim_hujan = buat_layer_animasi_hujan(info_hujan_wilayah)
-            if anim_hujan is not None:
-                grup_anim_hujan = folium.FeatureGroup(name="Animasi Curah Hujan Per Jam", show=True)
-                anim_hujan.add_to(grup_anim_hujan)
-                grup_anim_hujan.add_to(peta)
+            tambahkan_animasi_hujan(peta, info_hujan_wilayah)
 
         except Exception as e:
             print(f"Gagal memuat layer kabupaten/animasi hujan di web: {e}")
 
-    # 3. Layer Lahan Gambut Opsional
     gdf_gambut = muat_geojson_wgs84(FILE_GAMBUT)
     if gdf_gambut is not None:
         try:
@@ -422,7 +411,6 @@ def bangun_peta_web():
         except Exception as e:
             print(f"Gagal memuat layer gambut di web: {e}")
 
-    # 4. Layer Titik Panas & Pemodelan Arah Sebaran Asap (Wind Plume)
     grup_hotspot = folium.FeatureGroup(name="Titik Panas (Hotspot Satelit)", show=True)
     grup_asap = folium.FeatureGroup(name="Pemodelan Sebaran Asap (Wind Plume)", show=True)
     klaster_marker = MarkerCluster().add_to(grup_hotspot)
@@ -506,7 +494,6 @@ def bangun_peta_web():
     grup_hotspot.add_to(peta)
     grup_asap.add_to(peta)
 
-    # 5. Layer Kepadatan Titik Api Historis (Heatmap)
     titik_heatmap = kumpulkan_titik_heatmap(data_hotspot)
     grup_heatmap = folium.FeatureGroup(name="Kepadatan Titik Api Historis (Heatmap)", show=False)
     if titik_heatmap:
@@ -519,7 +506,6 @@ def bangun_peta_web():
         ).add_to(grup_heatmap)
     grup_heatmap.add_to(peta)
 
-    # 6. Layer Kualitas Udara Perkotaan (PM2.5)
     grup_udara = folium.FeatureGroup(name="Kualitas Udara Perkotaan (PM2.5)", show=True)
     for kota in TITIK_PANTAU_UDARA:
         pm25, pm10, co, status_str, warna_kota = ambil_status_udara(kota["lat"], kota["lon"])
@@ -540,7 +526,6 @@ def bangun_peta_web():
 
     grup_udara.add_to(peta)
 
-    # 7. Panel Informasi & Legenda Warna
     wilayah_tertinggi = "-"
     if wilayah_prediksi:
         top_w = max(wilayah_prediksi.values(), key=lambda x: x.get("probabilitas", 0))
