@@ -6,7 +6,7 @@ on:
     - cron: '0 23 * * *'
     # 2. Rekap mingguan & ekspor CSV setiap hari Senin pukul 07.30 WITA (23.30 UTC hari Minggu)
     - cron: '30 23 * * 0'
-    # 3. Cek titik panas satelit NASA & kualitas udara setiap 15 menit
+    # 3. Cek titik panas satelit NASA, kualitas udara, & perbarui dashboard web setiap 15 menit
     - cron: '*/15 * * * *'
 
   # Memungkinkan Anda menjalankan uji coba secara manual
@@ -56,9 +56,12 @@ jobs:
           WEBHOOK_REKAP: ${{ secrets.WEBHOOK_REKAP }}
         run: python rekap_mingguan.py
 
-      - name: Simpan Pembaruan Riwayat, Status & Basis Data CSV
+      - name: Perbarui Peta Web Interaktif (Dashboard)
+        run: python buat_dashboard.py
+
+      - name: Simpan Pembaruan Riwayat, Database CSV & Dashboard Web
         run: |
           git config --local user.email "action@github.com"
           git config --local user.name "GitHub Action EWS"
-          git add riwayat_hotspot.json status_ispu.json data_hotspot_kalsel.csv
-          git diff --quiet && git diff --staged --quiet || (git commit -m "Update log & database EWS otomatis" && git push)
+          git add riwayat_hotspot.json status_ispu.json data_hotspot_kalsel.csv index.html
+          git diff --quiet && git diff --staged --quiet || (git commit -m "Update log, CSV & dashboard EWS otomatis" && git push)
