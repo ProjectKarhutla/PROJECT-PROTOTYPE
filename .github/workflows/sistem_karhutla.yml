@@ -1,0 +1,52 @@
+name: EWS Karhutla Kalimantan Selatan
+
+on:
+  schedule:
+    # 1. Jalankan prakiraan cuaca setiap hari pukul 07.00 WITA (23.00 UTC)
+    - cron: '0 23 * * *'
+    # 2. Cek titik panas satelit NASA setiap 30 menit
+    - cron: '*/30 * * * *'
+  
+  # Memungkinkan Anda menjalankan uji coba secara manual
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  jalankan-sistem:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Ambil kode dari repositori
+        uses: actions/checkout@v4
+
+      - name: Siapkan Python 3.10
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+
+      - name: Instal pustaka Python & GIS
+        run: |
+          pip install -r requirements.txt
+
+      - name: Jalankan Prakiraan Risiko Harian (Pukul 07.00 WITA atau Manual)
+        if: github.event.schedule == '0 23 * * *' || github.event_name == 'workflow_dispatch'
+        env:
+          WEBHOOK_PRAKIRAAN: ${{ secrets.WEBHOOK_PRAKIRAAN }}
+        run: |
+          python prakiraan_harian.py
+
+      - name: Jalankan Pemantauan Hotspot NASA & Peta Mini
+        env:
+          NASA_MAP_KEY: ${{ secrets.NASA_MAP_KEY }}
+          WEBHOOK_ALARM: ${{ secrets.WEBHOOK_ALARM }}
+        run: |
+          python cek_hotspot.py
+
+      - name: Simpan Pembaruan Riwayat Hotspot (Anti-Spam)
+        run: |
+          git config --local user.email "github-actions[bot]@users.noreply.github.com"
+          git config --local user.name "github-actions[bot]"
+          git add riwayat_hotspot.json
+          git diff --quiet && git diff --staged --quiet || (git commit -m "Update log hotspot otomatis" && git push)
