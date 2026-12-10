@@ -2,9 +2,11 @@ import os
 import json
 import math
 import requests
+import numpy as np
 import pandas as pd
 import geopandas as gpd
 from shapely.geometry import Point
+from sklearn.cluster import DBSCAN
 from io import StringIO
 from datetime import datetime, timezone, timedelta
 import matplotlib
@@ -17,7 +19,11 @@ WEBHOOK_ALARM = os.environ.get("WEBHOOK_ALARM")
 
 AREA_KALSEL = "114.30,-4.20,116.65,-1.30"
 FILE_RIWAYAT = "riwayat_hotspot.json"
-FILE_GEOJSON = "batas_wilayah.geojson"
+
+# Jalur file spasial opsional di folder data_spasial/
+FILE_KABUPATEN = "data_spasial/batas_kabupaten.geojson"
+FILE_GAMBUT = "data_spasial/batas_gambut.geojson"
+FILE_KAWASAN = "data_spasial/kawasan_hutan.geojson"
 
 DAFTAR_SATELIT = [
     {"kode": "VIIRS_SNPP_NRT", "nama": "VIIRS (Suomi NPP)", "tipe": "viirs"},
@@ -29,12 +35,16 @@ DAFTAR_SATELIT = [
 def muat_riwayat():
     if os.path.exists(FILE_RIWAYAT):
         with open(FILE_RIWAYAT, "r") as f:
-            return json.load(f)
+            try:
+                data = json.load(f)
+                return data if isinstance(data, list) else []
+            except Exception:
+                return []
     return []
 
 def simpan_riwayat(riwayat):
     with open(FILE_RIWAYAT, "w") as f:
-        json.dump(riwayat[-500:], f, indent=2)
+        json.dump(riwayat[-1000:], f, indent=2)
 
 def konversi_arah_angin(derajat):
     arah = ["Utara", "Timur Laut", "Timur", "Tenggara", "Selatan", "Barat Daya", "Barat", "Barat Laut"]
@@ -53,53 +63,115 @@ def ambil_angin_lokal(lat, lon):
     except Exception:
         return 0, 0, "Tidak terdeteksi"
 
-def deteksi_kabupaten(lat, lon, gdf_wilayah):
-    if gdf_wilayah is None:
-        return "Kalimantan Selatan"
-    
-    titik = Point(lon, lat)
-    hasil = gdf_wilayah[gdf_wilayah.contains(titik)]
-    
-    if not hasil.empty:
-        kandidat_kolom = ["WADMKK", "NAMOBJ", "KAB_KOTA", "NAME_2", "Kabupaten", "NAME"]
-        for kol in kandidat_kolom:
-            if kol in hasil.columns:
-                return str(hasil.iloc[0][kol])
-    return "Kalimantan Selatan (Area Perbatasan)"
+def muat_layer_spasial(path_file):
+    if os.path.exists(path_file):
+        try:
+            gdf = gpd.read_file(path_file)
+            if gdf.crs != "EPSG:4326":
+                gdf = gdf.to_crs("EPSG:4326")
+            return gdf
+        except Exception as e:
+            print(f"Gagal memuat {path_file}: {e}")
+    return None
 
-def buat_peta_mini(lat, lon, nama_wilayah, derajat_angin, output_path="peta_alarm.png"):
-    gdf_titik = gpd.GeoDataFrame(geometry=[Point(lon, lat)], crs="EPSG:4326").to_crs(epsg=3857)
-    x, y = gdf_titik.geometry.x[0], gdf_titik.geometry.y[0]
+def cek_overlay_spasial(lat, lon, gdf_kab, gdf_gambut, gdf_kawasan):
+    titik = Point(lon, lat)
+    
+    # 1. Cek Kabupaten/Kota
+    nama_kab = "Kalimantan Selatan"
+    if gdf_kab is not None:
+        hasil_kab = gdf_kab[gdf_kab.contains(titik)]
+        if not hasil_kab.empty:
+            for kol in ["WADMKK", "NAMOBJ", "KAB_KOTA", "NAME_2", "Kabupaten", "NAME"]:
+                if kol in hasil_kab.columns:
+                    nama_kab = str(hasil_kab.iloc[0][kol])
+                    break
+
+    # 2. Cek Lahan Gambut (KHG)
+    status_gambut = "Tanah Mineral / Non-Gambut"
+    is_gambut = False
+    if gdf_gambut is not None:
+        hasil_gambut = gdf_gambut[gdf_gambut.contains(titik)]
+        if not hasil_gambut.empty:
+            is_gambut = True
+            nama_khg = ""
+            for kol in ["NAMA_KHG", "NAMOBJ", "KHG", "NAME"]:
+                if kol in hasil_gambut.columns:
+                    nama_khg = f" ({hasil_gambut.iloc[0][kol]})"
+                    break
+            status_gambut = f"⚠️ LAHAN GAMBUT{nama_khg}"
+
+    # 3. Cek Fungsi Kawasan Hutan
+    status_kawasan = "Tidak terdefinisi (Unggah kawasan_hutan.geojson)"
+    if gdf_kawasan is not None:
+        hasil_kaw = gdf_kawasan[gdf_kawasan.contains(titik)]
+        if not hasil_kaw.empty:
+            for kol in ["FUNGSI", "KAWASAN", "NAMOBJ", "REMARK", "NAME"]:
+                if kol in hasil_kaw.columns:
+                    status_kawasan = str(hasil_kaw.iloc[0][kol])
+                    break
+        else:
+            status_kawasan = "Areal Penggunaan Lain (APL)"
+
+    return nama_kab, is_gambut, status_gambut, status_kawasan
+
+def buat_peta_klaster(df_klaster, nama_wilayah, derajat_angin, gdf_kab, gdf_gambut, output_path="peta_alarm.png"):
+    gdf_pts = gpd.GeoDataFrame(
+        df_klaster,
+        geometry=gpd.points_from_xy(df_klaster["longitude"], df_klaster["latitude"]),
+        crs="EPSG:4326"
+    ).to_crs(epsg=3857)
+
+    cx = gdf_pts.geometry.x.mean()
+    cy = gdf_pts.geometry.y.mean()
+
+    # Sesuaikan zoom otomatis berdasarkan sebaran klaster (minimal 5 km)
+    bentang_x = (gdf_pts.geometry.x.max() - gdf_pts.geometry.x.min()) / 2
+    bentang_y = (gdf_pts.geometry.y.max() - gdf_pts.geometry.y.min()) / 2
+    buffer_m = max(5000, bentang_x + 3000, bentang_y + 3000)
 
     fig, ax = plt.subplots(figsize=(7, 5), dpi=150)
-    
-    buffer_m = 5000
-    ax.set_xlim(x - buffer_m, x + buffer_m)
-    ax.set_ylim(y - buffer_m, y + buffer_m)
+    ax.set_xlim(cx - buffer_m, cx + buffer_m)
+    ax.set_ylim(cy - buffer_m, cy + buffer_m)
 
     try:
         ctx.add_basemap(ax, source=ctx.providers.Esri.WorldImagery, zoom=13)
     except Exception:
         ctx.add_basemap(ax, source=ctx.providers.OpenStreetMap.Mapnik, zoom=13)
 
-    if os.path.exists(FILE_GEOJSON):
+    # Gambar poligon gambut jika ada
+    if gdf_gambut is not None:
         try:
-            gdf_batas = gpd.read_file(FILE_GEOJSON).to_crs(epsg=3857)
-            gdf_batas.boundary.plot(ax=ax, color="#FFD700", linewidth=1.5, linestyle="--")
+            gdf_gambut.to_crs(epsg=3857).plot(ax=ax, facecolor="#8B4513", edgecolor="#FFA500", alpha=0.25, linewidth=1.2)
         except Exception:
             pass
 
-    ax.scatter(x, y, color="red", edgecolor="white", linewidth=2, s=180, zorder=5)
-    ax.scatter(x, y, color="orange", alpha=0.35, s=900, zorder=4)
+    # Gambar batas kabupaten jika ada
+    if gdf_kab is not None:
+        try:
+            gdf_kab.to_crs(epsg=3857).boundary.plot(ax=ax, color="#FFD700", linewidth=1.5, linestyle="--")
+        except Exception:
+            pass
 
+    # Gambar seluruh titik api dalam klaster
+    ax.scatter(gdf_pts.geometry.x, gdf_pts.geometry.y, color="orange", alpha=0.35, s=850, zorder=4)
+    ax.scatter(gdf_pts.geometry.x, gdf_pts.geometry.y, color="red", edgecolor="white", linewidth=1.8, s=160, zorder=5)
+
+    # Panah arah rambatan angin dari pusat klaster
     rad = math.radians((derajat_angin + 180) % 360)
-    dx = math.sin(rad) * 1800
-    dy = math.cos(rad) * 1800
-    ax.annotate("", xy=(x + dx, y + dy), xytext=(x, y),
+    panjang_panah = buffer_m * 0.36
+    dx = math.sin(rad) * panjang_panah
+    dy = math.cos(rad) * panjang_panah
+    ax.annotate("", xy=(cx + dx, cy + dy), xytext=(cx, cy),
                 arrowprops=dict(facecolor="cyan", edgecolor="black", width=2.5, headwidth=9), zorder=6)
 
-    ax.set_title(f"LOKASI TITIK PANAS: {nama_wilayah.upper()}\nKoordinat: {lat:.4f}, {lon:.4f} | Panah Biru: Arah Rambatan Angin",
-                 fontsize=9.5, fontweight="bold", pad=10)
+    jumlah_titik = len(df_klaster)
+    lat_pusat = df_klaster["latitude"].mean()
+    lon_pusat = df_klaster["longitude"].mean()
+    
+    judul = f"DETEKSI {jumlah_titik} TITIK PANAS — {nama_wilayah.upper()}" if jumlah_titik > 1 else f"LOKASI TITIK PANAS — {nama_wilayah.upper()}"
+    ax.set_title(f"{judul}\nPusat Koordinat: {lat_pusat:.4f}, {lon_pusat:.4f} | Panah Biru: Arah Rambatan Angin",
+                 fontsize=9, fontweight="bold", pad=10)
     ax.set_axis_off()
     
     plt.tight_layout()
@@ -112,7 +184,6 @@ def jalankan_pemantauan():
         return
 
     kumpulan_df = []
-
     for sat in DAFTAR_SATELIT:
         url_nasa = f"https://firms.modaps.eosdis.nasa.gov/api/area/csv/{NASA_MAP_KEY}/{sat['kode']}/{AREA_KALSEL}/1"
         try:
@@ -123,8 +194,6 @@ def jalankan_pemantauan():
                     df_sat["sumber_satelit"] = sat["nama"]
                     df_sat["tipe_sensor"] = sat["tipe"]
                     kumpulan_df.append(df_sat)
-            else:
-                print(f"Peringatan pada {sat['nama']}: HTTP {res.status_code}")
         except Exception as e:
             print(f"Gagal mengakses {sat['nama']}: {e}")
 
@@ -134,7 +203,6 @@ def jalankan_pemantauan():
 
     df = pd.concat(kumpulan_df, ignore_index=True)
 
-    # Filter tingkat kepercayaan: VIIRS ('n' atau 'h') dan MODIS (confidence >= 60%)
     def validasi_kepercayaan(row):
         conf = str(row["confidence"]).strip().lower()
         if row["tipe_sensor"] == "viirs":
@@ -151,62 +219,116 @@ def jalankan_pemantauan():
         return
 
     riwayat = muat_riwayat()
-    gdf_wilayah = gpd.read_file(FILE_GEOJSON) if os.path.exists(FILE_GEOJSON) else None
-    ada_data_baru = False
+    id_tercatat = {item["id"] if isinstance(item, dict) else item for item in riwayat}
 
+    gdf_kab = muat_layer_spasial(FILE_KABUPATEN)
+    gdf_gambut = muat_layer_spasial(FILE_GAMBUT)
+    gdf_kawasan = muat_layer_spasial(FILE_KAWASAN)
+
+    baris_baru = []
     for _, row in df_valid.iterrows():
         lat = round(float(row["latitude"]), 5)
         lon = round(float(row["longitude"]), 5)
         tgl = str(row["acq_date"])
         jam = str(row["acq_time"]).zfill(4)
-        satelit_nama = row["sumber_satelit"]
-        
-        id_hotspot = f"{lat}_{lon}_{tgl}_{jam}_{row['tipe_sensor']}"
-        if id_hotspot in riwayat:
-            continue
+        id_hs = f"{lat}_{lon}_{tgl}_{jam}_{row['tipe_sensor']}"
 
-        ada_data_baru = True
-        riwayat.append(id_hotspot)
+        if id_hs in id_tercatat:
+            continue
 
         dt_utc = datetime.strptime(f"{tgl} {jam}", "%Y-%m-%d %H%M").replace(tzinfo=timezone.utc)
         dt_wita = dt_utc.astimezone(timezone(timedelta(hours=8)))
         waktu_wita_str = dt_wita.strftime("%d %b %Y, %H:%M WITA")
 
-        conf_raw = str(row["confidence"]).strip().lower()
-        if row["tipe_sensor"] == "viirs":
-            conf_label = "🔴 TINGGI (High)" if conf_raw == "h" else "🟠 SEDANG (Nominal)"
-        else:
-            nilai_conf = float(conf_raw)
-            conf_label = f"🔴 TINGGI ({nilai_conf:.0f}%)" if nilai_conf >= 80 else f"🟠 SEDANG ({nilai_conf:.0f}%)"
+        nama_kab, is_gambut, status_gambut, status_kawasan = cek_overlay_spasial(lat, lon, gdf_kab, gdf_gambut, gdf_kawasan)
 
-        frp = row["frp"]
-        nama_wilayah = deteksi_kabupaten(lat, lon, gdf_wilayah)
-        kec_angin, derajat_angin, arah_rambatan = ambil_angin_lokal(lat, lon)
-        gmaps_url = f"https://www.google.com/maps?q={lat},{lon}"
+        catatan = {
+            "id": id_hs,
+            "latitude": lat,
+            "longitude": lon,
+            "tanggal": tgl,
+            "waktu_wita": waktu_wita_str,
+            "satelit": row["sumber_satelit"],
+            "tipe_sensor": row["tipe_sensor"],
+            "confidence": str(row["confidence"]),
+            "frp": float(row["frp"]),
+            "kabupaten": nama_kab,
+            "is_gambut": is_gambut,
+            "status_gambut": status_gambut,
+            "status_kawasan": status_kawasan
+        }
+        riwayat.append(catatan)
+        id_tercatat.add(id_hs)
+        baris_baru.append(catatan)
+
+    if not baris_baru:
+        print("Tidak ada titik panas baru sejak pengecekan terakhir.")
+        return
+
+    df_baru = pd.DataFrame(baris_baru)
+
+    # Pengelompokan klaster spasial (DBSCAN radius ~3 km = 0.027 derajat)
+    coords_rad = np.radians(df_baru[["latitude", "longitude"]].values)
+    kms_per_radian = 6371.0088
+    epsilon = 3.0 / kms_per_radian
+    db = DBSCAN(eps=epsilon, min_samples=1, algorithm="ball_tree", metric="haversine").fit(coords_rad)
+    df_baru["cluster"] = db.labels_
+
+    for cluster_id, grup in df_baru.groupby("cluster"):
+        jumlah = len(grup)
+        lat_pusat = round(grup["latitude"].mean(), 5)
+        lon_pusat = round(grup["longitude"].mean(), 5)
+        frp_maks = grup["frp"].max()
+        waktu_terbaru = grup["waktu_wita"].iloc[-1]
+        satelit_unik = ", ".join(grup["satelit"].unique())
+
+        # Ambil atribut spasial dari titik dengan FRP tertinggi di klaster tersebut
+        titik_utama = grup.loc[grup["frp"].idxmax()]
+        nama_wilayah = titik_utama["kabupaten"]
+        ada_gambut = grup["is_gambut"].any()
+        status_gambut_str = titik_utama["status_gambut"]
+        status_kawasan_str = titik_utama["status_kawasan"]
+
+        kec_angin, derajat_angin, arah_rambatan = ambil_angin_lokal(lat_pusat, lon_pusat)
+        gmaps_url = f"https://www.google.com/maps?q={lat_pusat},{lon_pusat}"
 
         file_peta = "peta_alarm.png"
-        buat_peta_mini(lat, lon, nama_wilayah, derajat_angin, file_peta)
+        buat_peta_klaster(grup, nama_wilayah, derajat_angin, gdf_kab, gdf_gambut, file_peta)
+
+        if jumlah > 1:
+            judul_embed = f"🔥 KLASTER KEBAKARAN ({jumlah} TITIK API) — {nama_wilayah.upper()}"
+        else:
+            judul_embed = f"🔥 DETEKSI TITIK PANAS BARU — {nama_wilayah.upper()}"
+
+        # Warna merah gelap jika lahan gambut, merah terang jika non-gambut
+        warna_embed = 10038562 if ada_gambut else 15158332
+        header_pesan = f"@everyone 🚨 **PERINGATAN PRIORITAS TINGGI (LAHAN GAMBUT) DI {nama_wilayah.upper()}!**" if ada_gambut else f"@everyone 🚨 **PERINGATAN DINI TITIK PANAS TERDETEKSI DI {nama_wilayah.upper()}!**"
+
+        fields = [
+            {"name": "📍 Wilayah Administrasi", "value": f"**{nama_wilayah}**", "inline": True},
+            {"name": "🌱 Tipe Lahan", "value": f"**{status_gambut_str}**", "inline": True},
+            {"name": "💥 Energi Api Maks (FRP)", "value": f"`{frp_maks} MW` ({jumlah} titik)", "inline": True},
+            {"name": "🛰️ Satelit Pendeteksi", "value": f"`{satelit_unik}`", "inline": True},
+            {"name": "🌐 Koordinat Pusat", "value": f"`{lat_pusat}, {lon_pusat}`", "inline": True},
+            {"name": "🕒 Waktu Pantau", "value": waktu_terbaru, "inline": True},
+            {"name": "💨 Angin & Arah Rambatan", "value": f"`{kec_angin} km/j` menuju **{arah_rambatan}**", "inline": False},
+            {"name": "🗺️ Navigasi Lapangan", "value": f"[Buka Pusat Titik di Google Maps]({gmaps_url})", "inline": False}
+        ]
+
+        if gdf_kawasan is not None:
+            fields.insert(2, {"name": "🌲 Status Kawasan", "value": status_kawasan_str, "inline": True})
 
         embed = {
-            "title": f"🔥 DETEKSI TITIK PANAS BARU — {nama_wilayah.upper()}",
-            "color": 15158332,
-            "fields": [
-                {"name": "📍 Wilayah Administrasi", "value": f"**{nama_wilayah}**", "inline": True},
-                {"name": "🛰️ Satelit & Sensor", "value": f"`{satelit_nama}`", "inline": True},
-                {"name": "🎯 Tingkat Kepercayaan", "value": conf_label, "inline": True},
-                {"name": "💥 Energi Api (FRP)", "value": f"`{frp} MW`", "inline": True},
-                {"name": "🌐 Koordinat (Lat, Lon)", "value": f"`{lat}, {lon}`", "inline": True},
-                {"name": "🕒 Waktu Pantau Satelit", "value": waktu_wita_str, "inline": True},
-                {"name": "💨 Angin & Arah Rambatan", "value": f"`{kec_angin} km/j` menuju **{arah_rambatan}**", "inline": False},
-                {"name": "🗺️ Navigasi Lapangan", "value": f"[Buka Titik Lokasi di Google Maps]({gmaps_url})", "inline": False}
-            ],
+            "title": judul_embed,
+            "color": warna_embed,
+            "fields": fields,
             "image": {"url": f"attachment://{file_peta}"},
             "footer": {"text": "Sumber: NASA FIRMS (Multi-Satelit) & Open-Meteo • EWS Karhutla Kalsel"}
         }
 
         payload = {
             "username": "ALARM KARHUTLA KALSEL",
-            "content": f"@everyone 🚨 **PERINGATAN DINI TITIK PANAS TERDETEKSI DI {nama_wilayah.upper()}!**",
+            "content": header_pesan,
             "embeds": [embed]
         }
 
@@ -219,14 +341,11 @@ def jalankan_pemantauan():
             )
 
         if response_discord.status_code in [200, 204]:
-            print(f"Alarm terkirim untuk titik {lat}, {lon} ({satelit_nama})")
+            print(f"Alarm klaster terkirim: {jumlah} titik di {nama_wilayah}")
         else:
             print(f"Gagal mengirim alarm: {response_discord.text}")
 
-    if ada_data_baru:
-        simpan_riwayat(riwayat)
-    else:
-        print("Tidak ada titik panas baru sejak pengecekan terakhir.")
+    simpan_riwayat(riwayat)
 
 if __name__ == "__main__":
     jalankan_pemantauan()
