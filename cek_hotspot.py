@@ -100,9 +100,19 @@ def buat_peta_mini(lat, lon, nama_wilayah, derajat_angin, output_path="peta_alar
     plt.close(fig)
 
 def jalankan_pemantauan():
-    if not NASA_MAP_KEY or not WEBHOOK_ALARM:
-        print("Error: NASA_MAP_KEY atau WEBHOOK_ALARM belum diatur di GitHub Secrets.")
-        return
+  df = pd.read_csv(StringIO(res.text))
+
+    # --- DATA SIMULASI UJI COBA ---
+    data_simulasi = pd.DataFrame([{
+        "latitude": -3.4050,
+        "longitude": 114.7650,
+        "acq_date": "2026-12-10",
+        "acq_time": 1130,
+        "confidence": "h",
+        "frp": 48.5
+    }])
+    df = pd.concat([df, data_simulasi], ignore_index=True)
+    # ------------------------------
 
     url_nasa = f"https://firms.modaps.eosdis.nasa.gov/api/area/csv/{NASA_MAP_KEY}/VIIRS_SNPP_NRT/{AREA_KALSEL}/1"
     res = requests.get(url_nasa, timeout=20)
