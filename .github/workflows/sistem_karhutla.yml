@@ -27,7 +27,7 @@ jobs:
       - name: Instal pustaka Python & GIS
         run: |
           python -m pip install --upgrade pip
-          pip install requests pandas geopandas shapely folium matplotlib scikit-learn
+          pip install requests pandas geopandas shapely folium matplotlib scikit-learn contextily
 
       - name: Jalankan Prakiraan Risiko Harian (Pukul 07.00 WITA atau Manual)
         env:
