@@ -31,7 +31,7 @@ def muat_riwayat():
 
 def ambil_status_udara(lat, lon):
     url = (
-        f"https://air-quality-api.open-meteo.com/v1/air-quality?"
+        "https://air-quality-api.open-meteo.com/v1/air-quality?"
         f"latitude={lat}&longitude={lon}&hourly=pm2_5,pm10,carbon_monoxide&forecast_days=1"
     )
     for _ in range(2):
@@ -126,7 +126,7 @@ def bangun_peta_web():
         except Exception as e:
             print(f"Gagal memuat layer gambut di web: {e}")
 
-    grup_hotspot = folium.FeatureGroup(name="🔥 Titik Panas (Hotspot Satelit)", show=True)
+    grup_hotspot = folium.FeatureGroup(name="Titik Panas (Hotspot Satelit)", show=True)
     klaster_marker = MarkerCluster().add_to(grup_hotspot)
 
     data_hotspot = muat_riwayat()
@@ -143,9 +143,51 @@ def bangun_peta_web():
             jumlah_gambut += 1
 
         warna_ikon = "darkred" if is_gambut else "red"
-        popup_html = (
-            '<div style="font-family: Arial, sans-serif; font-size: 12px; width: 230px;">'
-            '<h4 style="margin:0 0 6px 0; color:#B71C1C;">🔥 Detail Titik Panas</h4>'
-            f'<b>Wilayah:</b> {item.get("kabupaten", "Kalimantan Selatan")}<br>'
-            f'<b>Tipe Lahan:</b> {item.get("status_gambut", "-")}<br>'
-            f'
+        baris_popup_hs = [
+            '<div style="font-family: Arial, sans-serif; font-size: 12px; width: 230px;">',
+            '<h4 style="margin:0 0 6px 0; color:#B71C1C;">Detail Titik Panas</h4>',
+            f'<b>Wilayah:</b> {item.get("kabupaten", "Kalimantan Selatan")}<br>',
+            f'<b>Tipe Lahan:</b> {item.get("status_gambut", "-")}<br>',
+            f'<b>Waktu:</b> {item.get("waktu_wita", "-")}<br>',
+            f'<b>Satelit:</b> {item.get("satelit", "-")}<br>',
+            f'<b>Energi Api (FRP):</b> {item.get("frp", 0)} MW<br>',
+            f'<b>Koordinat:</b> {lat}, {lon}<br>',
+            '<hr style="margin:6px 0;">',
+            f'<a href="https://www.google.com/maps?q={lat},{lon}" target="_blank">Buka di Google Maps</a>',
+            '</div>'
+        ]
+        popup_html = "".join(baris_popup_hs)
+
+        folium.Marker(
+            location=[lat, lon],
+            popup=folium.Popup(popup_html, max_width=260),
+            icon=folium.Icon(color=warna_ikon, icon="fire", prefix="fa")
+        ).add_to(klaster_marker)
+
+    grup_hotspot.add_to(peta)
+
+    grup_udara = folium.FeatureGroup(name="Kualitas Udara Perkotaan (PM2.5)", show=True)
+    for kota in TITIK_PANTAU_UDARA:
+        pm25, pm10, co, status_str, warna_kota = ambil_status_udara(kota["lat"], kota["lon"])
+        baris_popup_udara = [
+            '<div style="font-family: Arial, sans-serif; font-size: 12px; width: 210px;">',
+            f'<h4 style="margin:0 0 6px 0; color:#1565C0;">{kota["nama"]}</h4>',
+            f'<b>Status Udara:</b> {status_str}<br>',
+            f'<b>PM2.5:</b> {pm25:.1f} ug/m3<br>',
+            f'<b>PM10:</b> {pm10:.1f} ug/m3<br>',
+            f'<b>Karbon Monoksida (CO):</b> {co:.0f} ug/m3',
+            '</div>'
+        ]
+        popup_udara = "".join(baris_popup_udara)
+
+        folium.Marker(
+            location=[kota["lat"], kota["lon"]],
+            popup=folium.Popup(popup_udara, max_width=240),
+            icon=folium.Icon(color=warna_kota, icon="cloud", prefix="fa")
+        ).add_to(grup_udara)
+
+    grup_udara.add_to(peta)
+
+    total_tercatat = len(data_hotspot)
+    baris_panel = [
+        '<div style="position: fixed; top: 12px; left: 55px; z
