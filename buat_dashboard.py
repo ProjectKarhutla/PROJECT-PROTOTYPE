@@ -176,7 +176,57 @@ def bangun_peta_web():
         ]
         popup_html = "".join(baris_popup_hs)
 
-        folium.Marker(
+       folium.Marker(
             location=[lat, lon],
             popup=folium.Popup(popup_html, max_width=260),
-            icon=folium.Icon(color=warna_ikon, icon
+            icon=folium.Icon(color=warna_ikon, icon="fire", prefix="fa")
+        ).add_to(klaster_marker)
+
+    grup_hotspot.add_to(peta)
+
+    grup_udara = folium.FeatureGroup(name="Kualitas Udara Perkotaan (PM2.5)", show=True)
+    for kota in TITIK_PANTAU_UDARA:
+        pm25, pm10, co, status_str, warna_kota = ambil_status_udara(kota["lat"], kota["lon"])
+        baris_popup_udara = [
+            '<div style="font-family: Arial, sans-serif; font-size: 12px; width: 210px;">',
+            f'<h4 style="margin:0 0 6px 0; color:#1565C0;">{kota["nama"]}</h4>',
+            f'<b>Status Udara:</b> {status_str}<br>',
+            f'<b>PM2.5:</b> {pm25:.1f} ug/m3<br>',
+            f'<b>PM10:</b> {pm10:.1f} ug/m3<br>',
+            f'<b>Karbon Monoksida (CO):</b> {co:.0f} ug/m3',
+            '</div>'
+        ]
+        popup_udara = "".join(baris_popup_udara)
+
+        folium.Marker(
+            location=[kota["lat"], kota["lon"]],
+            popup=folium.Popup(popup_udara, max_width=240),
+            icon=folium.Icon(color=warna_kota, icon="cloud", prefix="fa")
+        ).add_to(grup_udara)
+
+    grup_udara.add_to(peta)
+
+    total_tercatat = len(data_hotspot)
+    baris_panel = [
+        '<div style="position: fixed; top: 12px; left: 55px; z-index: 9999; ',
+        'background-color: rgba(20, 24, 31, 0.90); color: #FFFFFF; padding: 12px 16px; ',
+        'border-radius: 8px; border-left: 5px solid #E53935; ',
+        'font-family: Segoe UI, Arial, sans-serif; box-shadow: 0 4px 12px rgba(0,0,0,0.4); max-width: 330px;">',
+        '<div style="font-size: 14px; font-weight: bold;">EWS KARHUTLA KALIMANTAN SELATAN</div>',
+        f'<div style="font-size: 11px; color: #B0BEC5; margin-top: 3px;">Pembaruan Terakhir: <b>{waktu_update_str}</b></div>',
+        '<div style="margin-top: 8px; font-size: 12px; display: flex; gap: 12px;">',
+        f'<span>Riwayat Titik: <b>{total_tercatat}</b></span>',
+        f'<span>Lahan Gambut: <b>{jumlah_gambut}</b></span>',
+        '</div>',
+        '<div style="font-size: 10px; color: #90A4AE; margin-top: 6px;">Sumber: NASA FIRMS (VIIRS/MODIS) & Open-Meteo</div>',
+        '</div>'
+    ]
+    panel_info = "".join(baris_panel)
+    peta.get_root().html.add_child(folium.Element(panel_info))
+
+    folium.LayerControl(collapsed=False).add_to(peta)
+    peta.save(FILE_OUTPUT_HTML)
+    print(f"Dashboard web interaktif berhasil diperbarui: {FILE_OUTPUT_HTML}")
+
+if __name__ == "__main__":
+    bangun_peta_web()
