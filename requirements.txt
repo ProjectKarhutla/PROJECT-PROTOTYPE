@@ -6,3 +6,4 @@ matplotlib
 contextily
 numpy
 scikit-learn
+folium
