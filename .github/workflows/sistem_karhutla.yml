@@ -4,8 +4,8 @@ on:
   schedule:
     # 1. Jalankan prakiraan cuaca setiap hari pukul 07.00 WITA (23.00 UTC)
     - cron: '0 23 * * *'
-    # 2. Cek titik panas satelit NASA setiap 30 menit
-    - cron: '*/30 * * * *'
+    # 2. Cek titik panas satelit NASA setiap 15 menit
+    - cron: '*/15 * * * *'
   
   # Memungkinkan Anda menjalankan uji coba secara manual
   workflow_dispatch:
