@@ -100,7 +100,18 @@ def buat_peta_mini(lat, lon, nama_wilayah, derajat_angin, output_path="peta_alar
     plt.close(fig)
 
 def jalankan_pemantauan():
-  df = pd.read_csv(StringIO(res.text))
+    if not NASA_MAP_KEY or not WEBHOOK_ALARM:
+        print("Error: NASA_MAP_KEY atau WEBHOOK_ALARM belum diatur di GitHub Secrets.")
+        return
+
+    url_nasa = f"https://firms.modaps.eosdis.nasa.gov/api/area/csv/{NASA_MAP_KEY}/VIIRS_SNPP_NRT/{AREA_KALSEL}/1"
+    res = requests.get(url_nasa, timeout=20)
+    
+    if res.status_code != 200:
+        print("Gagal terhubung ke API NASA FIRMS:", res.text)
+        return
+
+    df = pd.read_csv(StringIO(res.text))
 
     # --- DATA SIMULASI UJI COBA ---
     data_simulasi = pd.DataFrame([{
@@ -113,18 +124,6 @@ def jalankan_pemantauan():
     }])
     df = pd.concat([df, data_simulasi], ignore_index=True)
     # ------------------------------
-
-    url_nasa = f"https://firms.modaps.eosdis.nasa.gov/api/area/csv/{NASA_MAP_KEY}/VIIRS_SNPP_NRT/{AREA_KALSEL}/1"
-    res = requests.get(url_nasa, timeout=20)
-    
-    if res.status_code != 200:
-        print("Gagal terhubung ke API NASA FIRMS:", res.text)
-        return
-
-    df = pd.read_csv(StringIO(res.text))
-    if df.empty:
-        print("Aman: Tidak ada titik panas di Kalimantan Selatan dalam 24 jam terakhir.")
-        return
 
     df_valid = df[df["confidence"].isin(["n", "h"])].copy()
     if df_valid.empty:
