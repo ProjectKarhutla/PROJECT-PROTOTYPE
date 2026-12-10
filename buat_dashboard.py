@@ -176,7 +176,7 @@ def bangun_peta_web():
         ]
         popup_html = "".join(baris_popup_hs)
 
-       folium.Marker(
+        folium.Marker(
             location=[lat, lon],
             popup=folium.Popup(popup_html, max_width=260),
             icon=folium.Icon(color=warna_ikon, icon="fire", prefix="fa")
