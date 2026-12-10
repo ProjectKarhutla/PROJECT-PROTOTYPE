@@ -189,7 +189,7 @@ def bangun_peta_web():
     grup_udara.add_to(peta)
 
     total_tercatat = len(data_hotspot)
-   baris_panel = [
+    baris_panel = [
         '<div style="position: fixed; top: 12px; left: 55px; z-index: 9999; ',
         'background-color: rgba(20, 24, 31, 0.90); color: #FFFFFF; padding: 12px 16px; ',
         'border-radius: 8px; border-left: 5px solid #E53935; ',
