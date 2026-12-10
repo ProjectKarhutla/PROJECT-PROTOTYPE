@@ -60,5 +60,5 @@ jobs:
         run: |
           git config --local user.email "action@github.com"
           git config --local user.name "GitHub Action Bot"
-          git add riwayat_hotspot.json data_hotspot_kalsel.csv index.html
+          git add riwayat_hotspot.json data_hotspot_kalsel.csv prediksi_risiko.json index.html
           git diff --quiet && git diff --staged --quiet || (git commit -m "Update log, CSV & dashboard EWS otomatis" && git pull --rebase origin main && git push)
