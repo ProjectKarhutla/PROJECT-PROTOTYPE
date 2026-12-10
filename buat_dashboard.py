@@ -2,12 +2,14 @@ import os
 import json
 import math
 import requests
+import pandas as pd
 import geopandas as gpd
 import folium
-from folium.plugins import MarkerCluster, Fullscreen
+from folium.plugins import MarkerCluster, Fullscreen, HeatMap
 from datetime import datetime, timezone, timedelta
 
 FILE_RIWAYAT = "riwayat_hotspot.json"
+FILE_CSV_HIST = "data_hotspot_kalsel.csv"
 FILE_PREDIKSI = "prediksi_risiko.json"
 FILE_OUTPUT_HTML = "index.html"
 
@@ -139,6 +141,29 @@ def buat_poligon_kerucut_asap(lat, lon, arah_tiup_deg, jarak_km, sudut_sebar=22.
     titik_poligon.append([lat, lon])
     return titik_poligon
 
+def kumpulkan_titik_heatmap(data_hotspot):
+    titik_bobot = []
+    for item in data_hotspot:
+        lat = item.get("latitude")
+        lon = item.get("longitude")
+        if lat is not None and lon is not None:
+            frp = float(item.get("frp", 3.0) or 3.0)
+            bobot = max(0.3, min(3.0, frp / 10.0))
+            titik_bobot.append([float(lat), float(lon), bobot])
+
+    if not titik_bobot and os.path.exists(FILE_CSV_HIST):
+        try:
+            df_csv = pd.read_csv(FILE_CSV_HIST)
+            if "latitude" in df_csv.columns and "longitude" in df_csv.columns:
+                for _, row in df_csv.dropna(subset=["latitude", "longitude"]).iterrows():
+                    frp = float(row["frp"]) if "frp" in df_csv.columns and pd.notna(row["frp"]) else 3.0
+                    bobot = max(0.3, min(3.0, frp / 10.0))
+                    titik_bobot.append([float(row["latitude"]), float(row["longitude"]), bobot])
+        except Exception:
+            pass
+
+    return titik_bobot
+
 def bangun_peta_web():
     dt_wita = datetime.now(timezone.utc).astimezone(timezone(timedelta(hours=8)))
     waktu_update_str = dt_wita.strftime("%d %b %Y, %H:%M WITA")
@@ -178,6 +203,7 @@ def bangun_peta_web():
 
     Fullscreen(position="topright").add_to(peta)
 
+    # 1. Layer Prediksi Kerawanan Titik Api per Kabupaten (Choropleth)
     gdf_kab = muat_geojson_wgs84(FILE_KABUPATEN)
     if gdf_kab is not None:
         try:
@@ -224,6 +250,7 @@ def bangun_peta_web():
         except Exception as e:
             print(f"Gagal memuat layer prediksi kabupaten di web: {e}")
 
+    # 2. Layer Lahan Gambut Opsional
     gdf_gambut = muat_geojson_wgs84(FILE_GAMBUT)
     if gdf_gambut is not None:
         try:
@@ -240,6 +267,7 @@ def bangun_peta_web():
         except Exception as e:
             print(f"Gagal memuat layer gambut di web: {e}")
 
+    # 3. Layer Titik Panas & Pemodelan Arah Sebaran Asap (Wind Plume)
     grup_hotspot = folium.FeatureGroup(name="Titik Panas (Hotspot Satelit)", show=True)
     grup_asap = folium.FeatureGroup(name="Pemodelan Sebaran Asap (Wind Plume)", show=True)
     klaster_marker = MarkerCluster().add_to(grup_hotspot)
@@ -323,6 +351,20 @@ def bangun_peta_web():
     grup_hotspot.add_to(peta)
     grup_asap.add_to(peta)
 
+    # 4. Layer Kepadatan Titik Api Historis (Heatmap)
+    titik_heatmap = kumpulkan_titik_heatmap(data_hotspot)
+    grup_heatmap = folium.FeatureGroup(name="Kepadatan Titik Api Historis (Heatmap)", show=False)
+    if titik_heatmap:
+        HeatMap(
+            titik_heatmap,
+            radius=22,
+            blur=16,
+            max_zoom=11,
+            gradient={0.2: "blue", 0.45: "lime", 0.7: "orange", 1.0: "red"}
+        ).add_to(grup_heatmap)
+    grup_heatmap.add_to(peta)
+
+    # 5. Layer Kualitas Udara Perkotaan (PM2.5)
     grup_udara = folium.FeatureGroup(name="Kualitas Udara Perkotaan (PM2.5)", show=True)
     for kota in TITIK_PANTAU_UDARA:
         pm25, pm10, co, status_str, warna_kota = ambil_status_udara(kota["lat"], kota["lon"])
@@ -343,6 +385,7 @@ def bangun_peta_web():
 
     grup_udara.add_to(peta)
 
+    # 6. Panel Informasi & Legenda Warna
     wilayah_tertinggi = "-"
     if wilayah_prediksi:
         top_w = max(wilayah_prediksi.values(), key=lambda x: x.get("probabilitas", 0))
@@ -350,17 +393,19 @@ def bangun_peta_web():
 
     status_paparan_asap = ", ".join(peringatan_asap_kota) if peringatan_asap_kota else "Aman (Nihil sebaran ke kota)"
     total_tercatat = len(data_hotspot)
+    jumlah_sampel_heat = len(titik_heatmap)
 
     baris_panel = [
         '<div style="position: fixed; top: 12px; left: 55px; z-index: 9999; ',
         'background-color: rgba(20, 24, 31, 0.90); color: #FFFFFF; padding: 12px 16px; ',
         'border-radius: 8px; border-left: 5px solid #E53935; ',
-        'font-family: Segoe UI, Arial, sans-serif; box-shadow: 0 4px 12px rgba(0,0,0,0.4); max-width: 360px;">',
+        'font-family: Segoe UI, Arial, sans-serif; box-shadow: 0 4px 12px rgba(0,0,0,0.4); max-width: 365px;">',
         '<div style="font-size: 14px; font-weight: bold;">EWS KARHUTLA KALIMANTAN SELATAN</div>',
         f'<div style="font-size: 11px; color: #B0BEC5; margin-top: 3px;">Pembaruan Terakhir: <b>{waktu_update_str}</b></div>',
         '<div style="margin-top: 8px; font-size: 12px; display: flex; gap: 12px;">',
         f'<span>Riwayat Titik: <b>{total_tercatat}</b></span>',
         f'<span>Lahan Gambut: <b>{jumlah_gambut}</b></span>',
+        f'<span>Sampel Heatmap: <b>{jumlah_sampel_heat}</b></span>',
         '</div>',
         f'<div style="font-size: 11px; color: #FFD54F; margin-top: 6px;">Siaga Tertinggi ({tgl_prediksi}): <b>{wilayah_tertinggi}</b></div>',
         f'<div style="font-size: 11px; color: #80DEEA; margin-top: 3px;">Arah Sebaran Asap: <b>{status_paparan_asap}</b></div>',
