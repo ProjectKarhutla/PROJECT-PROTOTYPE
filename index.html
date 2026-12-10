@@ -17,7 +17,7 @@
             <meta name="viewport" content="width=device-width,
                 initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
             <style>
-                #map_f42de630d31f83071e77beb7df4942ca {
+                #map_0b9f3977d13b2c87405bfdb0735e6800 {
                     position: relative;
                     width: 100.0%;
                     height: 100.0%;
@@ -58,43 +58,16 @@
 </head>
 <body>
     
+    <div style="position: fixed; top: 12px; left: 55px; z-index: 9999; background-color: rgba(20, 24, 31, 0.90); color: #FFFFFF; padding: 12px 16px; border-radius: 8px; border-left: 5px solid #E53935; font-family: Segoe UI, Arial, sans-serif; box-shadow: 0 4px 12px rgba(0,0,0,0.4); max-width: 330px;"><div style="font-size: 14px; font-weight: bold;">EWS KARHUTLA KALIMANTAN SELATAN</div><div style="font-size: 11px; color: #B0BEC5; margin-top: 3px;">Pembaruan Terakhir: <b>10 Dec 2026, 22:56 WITA</b></div><div style="margin-top: 8px; font-size: 12px; display: flex; gap: 12px;"><span>Riwayat Titik: <b>0</b></span><span>Lahan Gambut: <b>0</b></span></div><div style="font-size: 10px; color: #90A4AE; margin-top: 6px;">Sumber: NASA FIRMS (VIIRS/MODIS) & Open-Meteo</div></div>
     
-    <div style="
-        position: fixed;
-        top: 12px; left: 55px; z-index: 9999;
-        background-color: rgba(20, 24, 31, 0.90);
-        color: #FFFFFF;
-        padding: 12px 16px;
-        border-radius: 8px;
-        border-left: 5px solid #E53935;
-        font-family: 'Segoe UI', Arial, sans-serif;
-        box-shadow: 0 4px 12px rgba(0,0,0,0.4);
-        max-width: 330px;
-    ">
-        <div style="font-size: 14px; font-weight: bold; letter-spacing: 0.3px;">
-            🛰️ EWS KARHUTLA KALIMANTAN SELATAN
-        </div>
-        <div style="font-size: 11px; color: #B0BEC5; margin-top: 3px;">
-            Pembaruan Terakhir: <b>10 Dec 2026, 22:17 WITA</b>
-        </div>
-        <div style="margin-top: 8px; font-size: 12px; display: flex; gap: 12px;">
-            <span>🔥 Riwayat Titik: <b>0</b></span>
-            <span>🌱 Lahan Gambut: <b>0</b></span>
-        </div>
-        <div style="font-size: 10px; color: #90A4AE; margin-top: 6px;">
-            Sumber: NASA FIRMS (VIIRS/MODIS) & Open-Meteo
-        </div>
-    </div>
-    
-    
-            <div class="folium-map" id="map_f42de630d31f83071e77beb7df4942ca" ></div>
+            <div class="folium-map" id="map_0b9f3977d13b2c87405bfdb0735e6800" ></div>
         
 </body>
 <script>
     
     
-            var map_f42de630d31f83071e77beb7df4942ca = L.map(
-                "map_f42de630d31f83071e77beb7df4942ca",
+            var map_0b9f3977d13b2c87405bfdb0735e6800 = L.map(
+                "map_0b9f3977d13b2c87405bfdb0735e6800",
                 {
                     center: [-3.05, 115.35],
                     crs: L.CRS.EPSG3857,
@@ -106,13 +79,13 @@
 
                 }
             );
-            L.control.scale().addTo(map_f42de630d31f83071e77beb7df4942ca);
+            L.control.scale().addTo(map_0b9f3977d13b2c87405bfdb0735e6800);
 
             
 
         
     
-            var tile_layer_ad0952d82da233138e00760deb1bee4f = L.tileLayer(
+            var tile_layer_3c1f4869f6155051210d575ff51a2efc = L.tileLayer(
                 "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
                 {
   "minZoom": 0,
@@ -129,10 +102,10 @@
             );
         
     
-            tile_layer_ad0952d82da233138e00760deb1bee4f.addTo(map_f42de630d31f83071e77beb7df4942ca);
+            tile_layer_3c1f4869f6155051210d575ff51a2efc.addTo(map_0b9f3977d13b2c87405bfdb0735e6800);
         
     
-            var tile_layer_40451fbf01472bfdfee00c32f071f4ab = L.tileLayer(
+            var tile_layer_158a2143719827b7262f1ae0dda8d207 = L.tileLayer(
                 "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
                 {
   "minZoom": 0,
@@ -149,10 +122,10 @@
             );
         
     
-            tile_layer_40451fbf01472bfdfee00c32f071f4ab.addTo(map_f42de630d31f83071e77beb7df4942ca);
+            tile_layer_158a2143719827b7262f1ae0dda8d207.addTo(map_0b9f3977d13b2c87405bfdb0735e6800);
         
     
-            var tile_layer_bda1bbead6373f8ff69f3b0cca93e039 = L.tileLayer(
+            var tile_layer_3f5a2a6970ad44e21f6498e491e1578e = L.tileLayer(
                 "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",
                 {
   "minZoom": 0,
@@ -169,7 +142,7 @@
             );
         
     
-            tile_layer_bda1bbead6373f8ff69f3b0cca93e039.addTo(map_f42de630d31f83071e77beb7df4942ca);
+            tile_layer_3f5a2a6970ad44e21f6498e491e1578e.addTo(map_0b9f3977d13b2c87405bfdb0735e6800);
         
     
             L.control.fullscreen(
@@ -179,43 +152,43 @@
   "titleCancel": "Exit Full Screen",
   "forceSeparateButton": false,
 }
-            ).addTo(map_f42de630d31f83071e77beb7df4942ca);
+            ).addTo(map_0b9f3977d13b2c87405bfdb0735e6800);
         
     
-            var feature_group_499a06fba6e100df00c0537a79bdb2c0 = L.featureGroup(
+            var feature_group_30fe0f25c71644e60c667f1b7536828b = L.featureGroup(
                 {
 }
             );
         
     
-            var marker_cluster_68f4f3ed2bc385a19ae30867eac0c54f = L.markerClusterGroup(
+            var marker_cluster_56f12dbc9056c11997aa41764c019907 = L.markerClusterGroup(
                 {
 }
             );
         
     
-            marker_cluster_68f4f3ed2bc385a19ae30867eac0c54f.addTo(feature_group_499a06fba6e100df00c0537a79bdb2c0);
+            marker_cluster_56f12dbc9056c11997aa41764c019907.addTo(feature_group_30fe0f25c71644e60c667f1b7536828b);
         
     
-            feature_group_499a06fba6e100df00c0537a79bdb2c0.addTo(map_f42de630d31f83071e77beb7df4942ca);
+            feature_group_30fe0f25c71644e60c667f1b7536828b.addTo(map_0b9f3977d13b2c87405bfdb0735e6800);
         
     
-            var feature_group_75311a26957442e8c0b286d057eba1bf = L.featureGroup(
+            var feature_group_f6433aa522096456104044f9d968756c = L.featureGroup(
                 {
 }
             );
         
     
-            var marker_754c23d1ffb401f11713ec770190d8e5 = L.marker(
+            var marker_f9b3d64c6afc1566087e25a9e6004d6c = L.marker(
                 [-3.3194, 114.5908],
                 {
 }
-            ).addTo(feature_group_75311a26957442e8c0b286d057eba1bf);
+            ).addTo(feature_group_f6433aa522096456104044f9d968756c);
         
     
-            var icon_efc917b13f1267fa63779224b16d08c4 = L.AwesomeMarkers.icon(
+            var icon_7edbf9691f812ed4593fe017c8c3e37f = L.AwesomeMarkers.icon(
                 {
-  "markerColor": "gray",
+  "markerColor": "blue",
   "iconColor": "white",
   "icon": "cloud",
   "prefix": "fa",
@@ -224,36 +197,36 @@
             );
         
     
-        var popup_69cf95a903da221c85097a01b7db3d46 = L.popup({
+        var popup_c993b428d8d691282f193fe712fa4360 = L.popup({
   "maxWidth": 240,
 });
 
         
             
-                var html_e461f6b27eb3816947c670d4f73ed6fc = $(`<div id="html_e461f6b27eb3816947c670d4f73ed6fc" style="width: 100.0%; height: 100.0%;">         <div style="font-family: Arial, sans-serif; font-size: 12px; width: 210px;">             <h4 style="margin:0 0 6px 0; color:#1565C0;">🍃 Kota Banjarmasin</h4>             <b>Status Udara:</b> Tidak tersedia<br>             <b>PM2.5:</b> 0.0 µg/m³<br>             <b>PM10:</b> 0.0 µg/m³<br>             <b>Karbon Monoksida (CO):</b> 0 µg/m³         </div>         </div>`)[0];
-                popup_69cf95a903da221c85097a01b7db3d46.setContent(html_e461f6b27eb3816947c670d4f73ed6fc);
+                var html_bdcfc14b0dc2e72961c79336eba2d77b = $(`<div id="html_bdcfc14b0dc2e72961c79336eba2d77b" style="width: 100.0%; height: 100.0%;"><div style="font-family: Arial, sans-serif; font-size: 12px; width: 210px;"><h4 style="margin:0 0 6px 0; color:#1565C0;">Kota Banjarmasin</h4><b>Status Udara:</b> SEDANG<br><b>PM2.5:</b> 34.8 ug/m3<br><b>PM10:</b> 35.3 ug/m3<br><b>Karbon Monoksida (CO):</b> 748 ug/m3</div></div>`)[0];
+                popup_c993b428d8d691282f193fe712fa4360.setContent(html_bdcfc14b0dc2e72961c79336eba2d77b);
             
         
 
-        marker_754c23d1ffb401f11713ec770190d8e5.bindPopup(popup_69cf95a903da221c85097a01b7db3d46)
+        marker_f9b3d64c6afc1566087e25a9e6004d6c.bindPopup(popup_c993b428d8d691282f193fe712fa4360)
         ;
 
         
     
     
-                marker_754c23d1ffb401f11713ec770190d8e5.setIcon(icon_efc917b13f1267fa63779224b16d08c4);
+                marker_f9b3d64c6afc1566087e25a9e6004d6c.setIcon(icon_7edbf9691f812ed4593fe017c8c3e37f);
             
     
-            var marker_767304e97e8a31cfc8797e4654ae5ca2 = L.marker(
+            var marker_426d3bf878239e9fddd1596c31121782 = L.marker(
                 [-3.4425, 114.7625],
                 {
 }
-            ).addTo(feature_group_75311a26957442e8c0b286d057eba1bf);
+            ).addTo(feature_group_f6433aa522096456104044f9d968756c);
         
     
-            var icon_e3c0742e4c69a788173a9b354b8010bd = L.AwesomeMarkers.icon(
+            var icon_c112606f5e1f354d2f4a8f4bdaac884e = L.AwesomeMarkers.icon(
                 {
-  "markerColor": "gray",
+  "markerColor": "blue",
   "iconColor": "white",
   "icon": "cloud",
   "prefix": "fa",
@@ -262,36 +235,36 @@
             );
         
     
-        var popup_15fee7b810c265e342b6107cdb7648e4 = L.popup({
+        var popup_b891a3cd981fe323ebb86ade3b97b9b0 = L.popup({
   "maxWidth": 240,
 });
 
         
             
-                var html_4482f7cbd2700dd80742352100ffd240 = $(`<div id="html_4482f7cbd2700dd80742352100ffd240" style="width: 100.0%; height: 100.0%;">         <div style="font-family: Arial, sans-serif; font-size: 12px; width: 210px;">             <h4 style="margin:0 0 6px 0; color:#1565C0;">🍃 Kota Banjarbaru</h4>             <b>Status Udara:</b> Tidak tersedia<br>             <b>PM2.5:</b> 0.0 µg/m³<br>             <b>PM10:</b> 0.0 µg/m³<br>             <b>Karbon Monoksida (CO):</b> 0 µg/m³         </div>         </div>`)[0];
-                popup_15fee7b810c265e342b6107cdb7648e4.setContent(html_4482f7cbd2700dd80742352100ffd240);
+                var html_901ec84e1911379a0c3aeaedcfc1cdf9 = $(`<div id="html_901ec84e1911379a0c3aeaedcfc1cdf9" style="width: 100.0%; height: 100.0%;"><div style="font-family: Arial, sans-serif; font-size: 12px; width: 210px;"><h4 style="margin:0 0 6px 0; color:#1565C0;">Kota Banjarbaru</h4><b>Status Udara:</b> SEDANG<br><b>PM2.5:</b> 29.7 ug/m3<br><b>PM10:</b> 30.2 ug/m3<br><b>Karbon Monoksida (CO):</b> 1026 ug/m3</div></div>`)[0];
+                popup_b891a3cd981fe323ebb86ade3b97b9b0.setContent(html_901ec84e1911379a0c3aeaedcfc1cdf9);
             
         
 
-        marker_767304e97e8a31cfc8797e4654ae5ca2.bindPopup(popup_15fee7b810c265e342b6107cdb7648e4)
+        marker_426d3bf878239e9fddd1596c31121782.bindPopup(popup_b891a3cd981fe323ebb86ade3b97b9b0)
         ;
 
         
     
     
-                marker_767304e97e8a31cfc8797e4654ae5ca2.setIcon(icon_e3c0742e4c69a788173a9b354b8010bd);
+                marker_426d3bf878239e9fddd1596c31121782.setIcon(icon_c112606f5e1f354d2f4a8f4bdaac884e);
             
     
-            var marker_bb70b01ed995fd8f16a8f9c79df77a85 = L.marker(
+            var marker_e9c664236a45e850be5251c49c7e9c59 = L.marker(
                 [-3.4106, 114.8475],
                 {
 }
-            ).addTo(feature_group_75311a26957442e8c0b286d057eba1bf);
+            ).addTo(feature_group_f6433aa522096456104044f9d968756c);
         
     
-            var icon_854474aee4d23f313ebc6e42356417d6 = L.AwesomeMarkers.icon(
+            var icon_15417b31850e092c45e0d06adf0590a9 = L.AwesomeMarkers.icon(
                 {
-  "markerColor": "gray",
+  "markerColor": "blue",
   "iconColor": "white",
   "icon": "cloud",
   "prefix": "fa",
@@ -300,36 +273,36 @@
             );
         
     
-        var popup_21e29ad5a67420e2d77ff59fdf081508 = L.popup({
+        var popup_1b8b734e48015baa4070c65026853607 = L.popup({
   "maxWidth": 240,
 });
 
         
             
-                var html_a2a7d23de0cee22c41a16ceed2f47553 = $(`<div id="html_a2a7d23de0cee22c41a16ceed2f47553" style="width: 100.0%; height: 100.0%;">         <div style="font-family: Arial, sans-serif; font-size: 12px; width: 210px;">             <h4 style="margin:0 0 6px 0; color:#1565C0;">🍃 Martapura (Kab. Banjar)</h4>             <b>Status Udara:</b> Tidak tersedia<br>             <b>PM2.5:</b> 0.0 µg/m³<br>             <b>PM10:</b> 0.0 µg/m³<br>             <b>Karbon Monoksida (CO):</b> 0 µg/m³         </div>         </div>`)[0];
-                popup_21e29ad5a67420e2d77ff59fdf081508.setContent(html_a2a7d23de0cee22c41a16ceed2f47553);
+                var html_865dcb0369beb65f107528d4fccf7d69 = $(`<div id="html_865dcb0369beb65f107528d4fccf7d69" style="width: 100.0%; height: 100.0%;"><div style="font-family: Arial, sans-serif; font-size: 12px; width: 210px;"><h4 style="margin:0 0 6px 0; color:#1565C0;">Martapura (Kab. Banjar)</h4><b>Status Udara:</b> SEDANG<br><b>PM2.5:</b> 29.7 ug/m3<br><b>PM10:</b> 30.2 ug/m3<br><b>Karbon Monoksida (CO):</b> 1026 ug/m3</div></div>`)[0];
+                popup_1b8b734e48015baa4070c65026853607.setContent(html_865dcb0369beb65f107528d4fccf7d69);
             
         
 
-        marker_bb70b01ed995fd8f16a8f9c79df77a85.bindPopup(popup_21e29ad5a67420e2d77ff59fdf081508)
+        marker_e9c664236a45e850be5251c49c7e9c59.bindPopup(popup_1b8b734e48015baa4070c65026853607)
         ;
 
         
     
     
-                marker_bb70b01ed995fd8f16a8f9c79df77a85.setIcon(icon_854474aee4d23f313ebc6e42356417d6);
+                marker_e9c664236a45e850be5251c49c7e9c59.setIcon(icon_15417b31850e092c45e0d06adf0590a9);
             
     
-            var marker_a2e623991f57a6abe51eaf82f73e18d3 = L.marker(
+            var marker_fce901306dff0cd4e0629809f3761873 = L.marker(
                 [-3.7989, 114.7736],
                 {
 }
-            ).addTo(feature_group_75311a26957442e8c0b286d057eba1bf);
+            ).addTo(feature_group_f6433aa522096456104044f9d968756c);
         
     
-            var icon_d0956a31ec56c867d4b84e94015bef4e = L.AwesomeMarkers.icon(
+            var icon_f62ebeab0ad5bc15e80397419df5fdff = L.AwesomeMarkers.icon(
                 {
-  "markerColor": "gray",
+  "markerColor": "blue",
   "iconColor": "white",
   "icon": "cloud",
   "prefix": "fa",
@@ -338,36 +311,36 @@
             );
         
     
-        var popup_74da7200fbc412b715d047d045dcbc98 = L.popup({
+        var popup_9f9af039fa0a4969484718a3c91089cd = L.popup({
   "maxWidth": 240,
 });
 
         
             
-                var html_c83168f3920cd42efc9b5fc4b5493c3e = $(`<div id="html_c83168f3920cd42efc9b5fc4b5493c3e" style="width: 100.0%; height: 100.0%;">         <div style="font-family: Arial, sans-serif; font-size: 12px; width: 210px;">             <h4 style="margin:0 0 6px 0; color:#1565C0;">🍃 Pelaihari (Kab. Tanah Laut)</h4>             <b>Status Udara:</b> Tidak tersedia<br>             <b>PM2.5:</b> 0.0 µg/m³<br>             <b>PM10:</b> 0.0 µg/m³<br>             <b>Karbon Monoksida (CO):</b> 0 µg/m³         </div>         </div>`)[0];
-                popup_74da7200fbc412b715d047d045dcbc98.setContent(html_c83168f3920cd42efc9b5fc4b5493c3e);
+                var html_e6d1ed6450080a2cb074b1462cf468fb = $(`<div id="html_e6d1ed6450080a2cb074b1462cf468fb" style="width: 100.0%; height: 100.0%;"><div style="font-family: Arial, sans-serif; font-size: 12px; width: 210px;"><h4 style="margin:0 0 6px 0; color:#1565C0;">Pelaihari (Kab. Tanah Laut)</h4><b>Status Udara:</b> SEDANG<br><b>PM2.5:</b> 29.7 ug/m3<br><b>PM10:</b> 30.2 ug/m3<br><b>Karbon Monoksida (CO):</b> 2590 ug/m3</div></div>`)[0];
+                popup_9f9af039fa0a4969484718a3c91089cd.setContent(html_e6d1ed6450080a2cb074b1462cf468fb);
             
         
 
-        marker_a2e623991f57a6abe51eaf82f73e18d3.bindPopup(popup_74da7200fbc412b715d047d045dcbc98)
+        marker_fce901306dff0cd4e0629809f3761873.bindPopup(popup_9f9af039fa0a4969484718a3c91089cd)
         ;
 
         
     
     
-                marker_a2e623991f57a6abe51eaf82f73e18d3.setIcon(icon_d0956a31ec56c867d4b84e94015bef4e);
+                marker_fce901306dff0cd4e0629809f3761873.setIcon(icon_f62ebeab0ad5bc15e80397419df5fdff);
             
     
-            var marker_09658cc411b620c592591f7044e11584 = L.marker(
+            var marker_4043c5234b116efff660d8701d5042c8 = L.marker(
                 [-2.7833, 115.2667],
                 {
 }
-            ).addTo(feature_group_75311a26957442e8c0b286d057eba1bf);
+            ).addTo(feature_group_f6433aa522096456104044f9d968756c);
         
     
-            var icon_1a2585fec59ef011139e185ada5ece8b = L.AwesomeMarkers.icon(
+            var icon_796c94da13561fbc332e940af34ea900 = L.AwesomeMarkers.icon(
                 {
-  "markerColor": "gray",
+  "markerColor": "blue",
   "iconColor": "white",
   "icon": "cloud",
   "prefix": "fa",
@@ -376,49 +349,49 @@
             );
         
     
-        var popup_0abdf50079718b18f38d800967b850ab = L.popup({
+        var popup_35180c87f147a98cf8c5c65774b7df37 = L.popup({
   "maxWidth": 240,
 });
 
         
             
-                var html_56e87fa2ddc7eeb212b6714dbfd38a49 = $(`<div id="html_56e87fa2ddc7eeb212b6714dbfd38a49" style="width: 100.0%; height: 100.0%;">         <div style="font-family: Arial, sans-serif; font-size: 12px; width: 210px;">             <h4 style="margin:0 0 6px 0; color:#1565C0;">🍃 Kandangan (Kab. Hulu Sungai Selatan)</h4>             <b>Status Udara:</b> Tidak tersedia<br>             <b>PM2.5:</b> 0.0 µg/m³<br>             <b>PM10:</b> 0.0 µg/m³<br>             <b>Karbon Monoksida (CO):</b> 0 µg/m³         </div>         </div>`)[0];
-                popup_0abdf50079718b18f38d800967b850ab.setContent(html_56e87fa2ddc7eeb212b6714dbfd38a49);
+                var html_b474de3174f8b91de47bdbe8cedce475 = $(`<div id="html_b474de3174f8b91de47bdbe8cedce475" style="width: 100.0%; height: 100.0%;"><div style="font-family: Arial, sans-serif; font-size: 12px; width: 210px;"><h4 style="margin:0 0 6px 0; color:#1565C0;">Kandangan (Kab. Hulu Sungai Selatan)</h4><b>Status Udara:</b> SEDANG<br><b>PM2.5:</b> 39.2 ug/m3<br><b>PM10:</b> 39.5 ug/m3<br><b>Karbon Monoksida (CO):</b> 711 ug/m3</div></div>`)[0];
+                popup_35180c87f147a98cf8c5c65774b7df37.setContent(html_b474de3174f8b91de47bdbe8cedce475);
             
         
 
-        marker_09658cc411b620c592591f7044e11584.bindPopup(popup_0abdf50079718b18f38d800967b850ab)
+        marker_4043c5234b116efff660d8701d5042c8.bindPopup(popup_35180c87f147a98cf8c5c65774b7df37)
         ;
 
         
     
     
-                marker_09658cc411b620c592591f7044e11584.setIcon(icon_1a2585fec59ef011139e185ada5ece8b);
+                marker_4043c5234b116efff660d8701d5042c8.setIcon(icon_796c94da13561fbc332e940af34ea900);
             
     
-            feature_group_75311a26957442e8c0b286d057eba1bf.addTo(map_f42de630d31f83071e77beb7df4942ca);
+            feature_group_f6433aa522096456104044f9d968756c.addTo(map_0b9f3977d13b2c87405bfdb0735e6800);
         
     
-            var layer_control_b36865ee235d6eb8769ce7333560455d_layers = {
+            var layer_control_86592fcef128d74fb90393bb37fd388c_layers = {
                 base_layers : {
-                    "Citra Satelit (Esri)" : tile_layer_ad0952d82da233138e00760deb1bee4f,
-                    "Peta Jalan (OpenStreetMap)" : tile_layer_40451fbf01472bfdfee00c32f071f4ab,
-                    "Mode Gelap (CartoDB Dark)" : tile_layer_bda1bbead6373f8ff69f3b0cca93e039,
+                    "Citra Satelit (Esri)" : tile_layer_3c1f4869f6155051210d575ff51a2efc,
+                    "Peta Jalan (OpenStreetMap)" : tile_layer_158a2143719827b7262f1ae0dda8d207,
+                    "Mode Gelap (CartoDB Dark)" : tile_layer_3f5a2a6970ad44e21f6498e491e1578e,
                 },
                 overlays :  {
-                    "\ud83d\udd25 Titik Panas (Hotspot Satelit)" : feature_group_499a06fba6e100df00c0537a79bdb2c0,
-                    "\ud83c\udf43 Kualitas Udara Perkotaan (PM2.5)" : feature_group_75311a26957442e8c0b286d057eba1bf,
+                    "Titik Panas (Hotspot Satelit)" : feature_group_30fe0f25c71644e60c667f1b7536828b,
+                    "Kualitas Udara Perkotaan (PM2.5)" : feature_group_f6433aa522096456104044f9d968756c,
                 },
             };
-            let layer_control_b36865ee235d6eb8769ce7333560455d = L.control.layers(
-                layer_control_b36865ee235d6eb8769ce7333560455d_layers.base_layers,
-                layer_control_b36865ee235d6eb8769ce7333560455d_layers.overlays,
+            let layer_control_86592fcef128d74fb90393bb37fd388c = L.control.layers(
+                layer_control_86592fcef128d74fb90393bb37fd388c_layers.base_layers,
+                layer_control_86592fcef128d74fb90393bb37fd388c_layers.overlays,
                 {
   "position": "topright",
   "collapsed": false,
   "autoZIndex": true,
 }
-            ).addTo(map_f42de630d31f83071e77beb7df4942ca);
+            ).addTo(map_0b9f3977d13b2c87405bfdb0735e6800);
 
         
 </script>
