@@ -1,0 +1,37 @@
+name: Unduh Layer Gambut (KHG) Kalsel
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  tarik-gambut:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ambil repositori
+        uses: actions/checkout@v4
+
+      - name: Siapkan Python 3.10
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+
+      - name: Instal pustaka GIS
+        run: |
+          pip install requests geopandas shapely
+
+      - name: Jalankan penarikan KHG KLHK
+        run: python unduh_gambut.py
+
+      - name: Simpan batas_gambut.geojson ke repositori
+        run: |
+          git config --local user.email "action@github.com"
+          git config --local user.name "GitHub Action Bot"
+          if [ -f "data_spasial/batas_gambut.geojson" ]; then
+            git add data_spasial/batas_gambut.geojson
+            git commit -m "Tambah layer spasial KHG Kalimantan Selatan"
+            git pull --rebase origin main
+            git push
+          fi
