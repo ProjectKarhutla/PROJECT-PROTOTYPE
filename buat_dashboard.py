@@ -75,6 +75,49 @@ def ambil_status_udara(lat, lon):
             continue
     return 0, 0, 0, "Tidak tersedia", "gray"
 
+def ambil_data_hujan_wilayah(lat, lon, ambang_kering_mm=0.5):
+    """
+    Mengambil prakiraan hujan besok (mm) dan menghitung jumlah hari tanpa hujan
+    berturut-turut (dry spell) hingga hari ini berdasarkan data 7 hari terakhir.
+    """
+    url = (
+        "https://api.open-meteo.com/v1/forecast?"
+        f"latitude={lat}&longitude={lon}"
+        "&daily=precipitation_sum&timezone=Asia%2FMakassar&past_days=7&forecast_days=2"
+    )
+    for _ in range(2):
+        try:
+            res = requests.get(url, timeout=15).json()
+            hujan_list = res.get("daily", {}).get("precipitation_sum", [])
+            # Struktur: [H-7, H-6, H-5, H-4, H-3, H-2, H-1, Hari Ini, Besok]
+            if len(hujan_list) >= 9:
+                riwayat_hingga_hari_ini = [float(x) if x is not None else 0.0 for x in hujan_list[:-1]]
+                hujan_besok = round(float(hujan_list[-1]) if hujan_list[-1] is not None else 0.0, 1)
+
+                hari_kering = 0
+                for mm in reversed(riwayat_hingga_hari_ini):
+                    if mm <= ambang_kering_mm:
+                        hari_kering += 1
+                    else:
+                        break
+
+                return hujan_besok, hari_kering
+        except Exception:
+            continue
+    return None, 0
+
+def warna_curah_hujan(mm):
+    if mm is None:
+        return "#CFD8DC"
+    if mm >= 20.0:
+        return "#0D47A1"
+    elif mm >= 5.0:
+        return "#1E88E5"
+    elif mm > 0.5:
+        return "#64B5F6"
+    else:
+        return "#E3F2FD"
+
 def ambil_angin_hotspot(lat, lon):
     url = (
         "https://api.open-meteo.com/v1/forecast?"
@@ -203,15 +246,32 @@ def bangun_peta_web():
 
     Fullscreen(position="topright").add_to(peta)
 
-    # 1. Layer Prediksi Kerawanan Titik Api per Kabupaten (Choropleth)
+    info_hujan_wilayah = {}
     gdf_kab = muat_geojson_wgs84(FILE_KABUPATEN)
     if gdf_kab is not None:
         try:
             kolom_nama = "KAB" if "KAB" in gdf_kab.columns else gdf_kab.columns[0]
 
+            # Hitung curah hujan besok & hari tanpa hujan per nama kabupaten
+            gdf_dissolved = gdf_kab.dissolve(by=kolom_nama, as_index=False)
+            for _, row in gdf_dissolved.iterrows():
+                nama_kab = str(row[kolom_nama]).strip()
+                centroid = row.geometry.centroid
+                hujan_besok, hari_kering = ambil_data_hujan_wilayah(centroid.y, centroid.x)
+                info_hujan_wilayah[nama_kab] = {
+                    "hujan_besok": hujan_besok,
+                    "hari_kering": hari_kering,
+                    "warna_hujan": warna_curah_hujan(hujan_besok)
+                }
+
             def ambil_info(nama, field, default):
                 info = wilayah_prediksi.get(str(nama).strip(), {})
                 return info.get(field, default)
+
+            def ambil_hujan(nama, field, default):
+                info = info_hujan_wilayah.get(str(nama).strip(), {})
+                val = info.get(field, default)
+                return default if val is None else val
 
             gdf_kab["info_risiko"] = gdf_kab[kolom_nama].apply(
                 lambda n: f"{ambil_info(n, 'kategori', 'N/A')} ({ambil_info(n, 'probabilitas', 0)}%)"
@@ -220,13 +280,20 @@ def bangun_peta_web():
                 lambda n: (
                     f"Suhu Max {ambil_info(n, 'suhu_max', '-')}°C | "
                     f"RH Min {ambil_info(n, 'kelembapan_min', '-')}% | "
-                    f"Hujan {ambil_info(n, 'hujan_mm', '-')} mm"
+                    f"Hujan Besok {ambil_hujan(n, 'hujan_besok', '-')} mm"
                 )
+            )
+            gdf_kab["info_kekeringan"] = gdf_kab[kolom_nama].apply(
+                lambda n: f"{ambil_hujan(n, 'hari_kering', 0)} hari tanpa hujan"
             )
             gdf_kab["warna_risiko"] = gdf_kab[kolom_nama].apply(
                 lambda n: ambil_info(n, "warna", "#FF6F00")
             )
+            gdf_kab["warna_hujan"] = gdf_kab[kolom_nama].apply(
+                lambda n: ambil_hujan(n, "warna_hujan", "#64B5F6")
+            )
 
+            # 1. Layer Prediksi Kerawanan Titik Api per Kabupaten (Choropleth)
             folium.GeoJson(
                 gdf_kab,
                 name=f"Prediksi Kerawanan Titik Api ({tgl_prediksi})",
@@ -242,15 +309,38 @@ def bangun_peta_web():
                     "fillOpacity": 0.55
                 },
                 tooltip=folium.GeoJsonTooltip(
-                    fields=[kolom_nama, "info_risiko", "info_cuaca"],
-                    aliases=["Wilayah:", "Potensi Karhutla:", "Prakiraan Besok:"],
+                    fields=[kolom_nama, "info_risiko", "info_cuaca", "info_kekeringan"],
+                    aliases=["Wilayah:", "Potensi Karhutla:", "Prakiraan:", "Status Kering:"],
                     style="font-family: Arial, sans-serif; font-size: 12px; padding: 8px;"
                 )
             ).add_to(peta)
-        except Exception as e:
-            print(f"Gagal memuat layer prediksi kabupaten di web: {e}")
 
-    # 2. Layer Lahan Gambut Opsional
+            # 2. Layer Prakiraan Curah Hujan Besok (mm)
+            folium.GeoJson(
+                gdf_kab,
+                name=f"Prakiraan Curah Hujan ({tgl_prediksi})",
+                show=False,
+                style_function=lambda feature: {
+                    "fillColor": feature["properties"].get("warna_hujan", "#64B5F6"),
+                    "fillOpacity": 0.50,
+                    "color": "#0D47A1",
+                    "weight": 1.5
+                },
+                highlight_function=lambda feature: {
+                    "weight": 2.8,
+                    "fillOpacity": 0.70
+                },
+                tooltip=folium.GeoJsonTooltip(
+                    fields=[kolom_nama, "info_cuaca", "info_kekeringan"],
+                    aliases=["Wilayah:", "Prakiraan:", "Status Kering:"],
+                    style="font-family: Arial, sans-serif; font-size: 12px; padding: 8px;"
+                )
+            ).add_to(peta)
+
+        except Exception as e:
+            print(f"Gagal memuat layer kabupaten/curah hujan di web: {e}")
+
+    # 3. Layer Lahan Gambut Opsional
     gdf_gambut = muat_geojson_wgs84(FILE_GAMBUT)
     if gdf_gambut is not None:
         try:
@@ -267,7 +357,7 @@ def bangun_peta_web():
         except Exception as e:
             print(f"Gagal memuat layer gambut di web: {e}")
 
-    # 3. Layer Titik Panas & Pemodelan Arah Sebaran Asap (Wind Plume)
+    # 4. Layer Titik Panas & Pemodelan Arah Sebaran Asap (Wind Plume)
     grup_hotspot = folium.FeatureGroup(name="Titik Panas (Hotspot Satelit)", show=True)
     grup_asap = folium.FeatureGroup(name="Pemodelan Sebaran Asap (Wind Plume)", show=True)
     klaster_marker = MarkerCluster().add_to(grup_hotspot)
@@ -351,7 +441,7 @@ def bangun_peta_web():
     grup_hotspot.add_to(peta)
     grup_asap.add_to(peta)
 
-    # 4. Layer Kepadatan Titik Api Historis (Heatmap)
+    # 5. Layer Kepadatan Titik Api Historis (Heatmap)
     titik_heatmap = kumpulkan_titik_heatmap(data_hotspot)
     grup_heatmap = folium.FeatureGroup(name="Kepadatan Titik Api Historis (Heatmap)", show=False)
     if titik_heatmap:
@@ -364,7 +454,7 @@ def bangun_peta_web():
         ).add_to(grup_heatmap)
     grup_heatmap.add_to(peta)
 
-    # 5. Layer Kualitas Udara Perkotaan (PM2.5)
+    # 6. Layer Kualitas Udara Perkotaan (PM2.5)
     grup_udara = folium.FeatureGroup(name="Kualitas Udara Perkotaan (PM2.5)", show=True)
     for kota in TITIK_PANTAU_UDARA:
         pm25, pm10, co, status_str, warna_kota = ambil_status_udara(kota["lat"], kota["lon"])
@@ -385,11 +475,22 @@ def bangun_peta_web():
 
     grup_udara.add_to(peta)
 
-    # 6. Panel Informasi & Legenda Warna
+    # 7. Panel Informasi & Legenda Warna
     wilayah_tertinggi = "-"
     if wilayah_prediksi:
         top_w = max(wilayah_prediksi.values(), key=lambda x: x.get("probabilitas", 0))
         wilayah_tertinggi = f"{top_w['kabupaten']} ({top_w['probabilitas']}% - {top_w['kategori']})"
+
+    kering_terlama_str = "-"
+    hujan_tertinggi_str = "-"
+    if info_hujan_wilayah:
+        top_kering = max(info_hujan_wilayah.items(), key=lambda kv: kv[1].get("hari_kering", 0))
+        kering_terlama_str = f"{top_kering[0]} ({top_kering[1].get('hari_kering', 0)} hr)"
+
+        valid_hujan = [(k, v["hujan_besok"]) for k, v in info_hujan_wilayah.items() if v.get("hujan_besok") is not None]
+        if valid_hujan:
+            top_hujan = max(valid_hujan, key=lambda kv: kv[1])
+            hujan_tertinggi_str = f"{top_hujan[0]} ({top_hujan[1]} mm)"
 
     status_paparan_asap = ", ".join(peringatan_asap_kota) if peringatan_asap_kota else "Aman (Nihil sebaran ke kota)"
     total_tercatat = len(data_hotspot)
@@ -399,7 +500,7 @@ def bangun_peta_web():
         '<div style="position: fixed; top: 12px; left: 55px; z-index: 9999; ',
         'background-color: rgba(20, 24, 31, 0.90); color: #FFFFFF; padding: 12px 16px; ',
         'border-radius: 8px; border-left: 5px solid #E53935; ',
-        'font-family: Segoe UI, Arial, sans-serif; box-shadow: 0 4px 12px rgba(0,0,0,0.4); max-width: 365px;">',
+        'font-family: Segoe UI, Arial, sans-serif; box-shadow: 0 4px 12px rgba(0,0,0,0.4); max-width: 375px;">',
         '<div style="font-size: 14px; font-weight: bold;">EWS KARHUTLA KALIMANTAN SELATAN</div>',
         f'<div style="font-size: 11px; color: #B0BEC5; margin-top: 3px;">Pembaruan Terakhir: <b>{waktu_update_str}</b></div>',
         '<div style="margin-top: 8px; font-size: 12px; display: flex; gap: 12px;">',
@@ -408,6 +509,7 @@ def bangun_peta_web():
         f'<span>Sampel Heatmap: <b>{jumlah_sampel_heat}</b></span>',
         '</div>',
         f'<div style="font-size: 11px; color: #FFD54F; margin-top: 6px;">Siaga Tertinggi ({tgl_prediksi}): <b>{wilayah_tertinggi}</b></div>',
+        f'<div style="font-size: 11px; color: #81D4FA; margin-top: 3px;">Hujan Tertinggi: <b>{hujan_tertinggi_str}</b> | Kering: <b>{kering_terlama_str}</b></div>',
         f'<div style="font-size: 11px; color: #80DEEA; margin-top: 3px;">Arah Sebaran Asap: <b>{status_paparan_asap}</b></div>',
         '<div style="font-size: 10px; color: #90A4AE; margin-top: 4px;">Sumber: NASA FIRMS & Open-Meteo</div>',
         '</div>'
@@ -424,6 +526,11 @@ def bangun_peta_web():
         '<div><span style="display:inline-block;width:12px;height:12px;background:#E65100;margin-right:6px;border-radius:2px;"></span>Tinggi (55% - 74%)</div>',
         '<div><span style="display:inline-block;width:12px;height:12px;background:#FBC02D;margin-right:6px;border-radius:2px;"></span>Sedang (35% - 54%)</div>',
         '<div><span style="display:inline-block;width:12px;height:12px;background:#2E7D32;margin-right:6px;border-radius:2px;"></span>Rendah (< 35%)</div>',
+        '<div style="margin-top:6px;padding-top:6px;border-top:1px solid #ECEFF1;font-weight:bold;">Curah Hujan (mm)</div>',
+        '<div><span style="display:inline-block;width:12px;height:12px;background:#0D47A1;margin-right:6px;border-radius:2px;"></span>Lebat (≥ 20 mm)</div>',
+        '<div><span style="display:inline-block;width:12px;height:12px;background:#1E88E5;margin-right:6px;border-radius:2px;"></span>Sedang (5 - 19.9 mm)</div>',
+        '<div><span style="display:inline-block;width:12px;height:12px;background:#64B5F6;margin-right:6px;border-radius:2px;"></span>Ringan (0.6 - 4.9 mm)</div>',
+        '<div><span style="display:inline-block;width:12px;height:12px;background:#E3F2FD;border:1px solid #90CAF9;margin-right:6px;border-radius:2px;"></span>Kering / Nihil (≤ 0.5 mm)</div>',
         '<div style="margin-top:6px;padding-top:6px;border-top:1px solid #ECEFF1;"><span style="display:inline-block;width:12px;height:12px;background:#78909C;margin-right:6px;border-radius:2px;"></span>Trajektori Asap (Wind Plume)</div>',
         '</div>'
     ]
