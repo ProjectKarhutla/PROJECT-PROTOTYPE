@@ -36,7 +36,7 @@ def konversi_arah_angin(derajat):
 
 def ambil_angin_lokal(lat, lon):
     try:
-        url = f"https://api.open-meteo.com/v1/forecast?latitude={lat}&longitude={lon}¤t=wind_speed_10m,wind_direction_10m"
+        url = f"https://api.open-meteo.com/v1/forecast?latitude={lat}&longitude={lon}&current=wind_speed_10m,wind_direction_10m"
         res = requests.get(url, timeout=10).json()
         kecepatan = res["current"]["wind_speed_10m"]
         derajat = res["current"]["wind_direction_10m"]
@@ -112,18 +112,9 @@ def jalankan_pemantauan():
         return
 
     df = pd.read_csv(StringIO(res.text))
-
-    # --- DATA SIMULASI UJI COBA ---
-    data_simulasi = pd.DataFrame([{
-        "latitude": -3.4050,
-        "longitude": 114.7650,
-        "acq_date": "2026-12-10",
-        "acq_time": 1130,
-        "confidence": "h",
-        "frp": 48.5
-    }])
-    df = pd.concat([df, data_simulasi], ignore_index=True)
-    # ------------------------------
+    if df.empty:
+        print("Aman: Tidak ada titik panas di Kalimantan Selatan dalam 24 jam terakhir.")
+        return
 
     df_valid = df[df["confidence"].isin(["n", "h"])].copy()
     if df_valid.empty:
