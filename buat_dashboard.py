@@ -219,7 +219,7 @@ def bangun_peta_web():
     radar_aliran_data = []
     gdf_kab = muat_geojson_wgs84(FILE_KABUPATEN)
     nama_layer_risiko = f"Prediksi Kerawanan Titik Api ({tgl_prediksi})"
-    nama_layer_aliran = "Radar & Aliran Hujan Otomatis"
+    nama_layer_aliran = "Aliran Curah Hujan & Angin (Otomatis)"
     nama_layer_gambut = "Kesatuan Hidrologis Gambut (KHG)"
     nama_layer_hotspot = "Titik Panas (Hotspot Satelit)"
     nama_layer_asap = "Pemodelan Sebaran Asap (Wind Plume)"
@@ -245,16 +245,19 @@ def bangun_peta_web():
                     "arah_tiup": arah_tiup
                 }
 
-                intensitas_acuan = max(hujan_now, (hujan_besok or 0.0) / 6.0)
+                intensitas_acuan = max(hujan_now, (hujan_besok or 0.0) / 5.0)
                 if intensitas_acuan >= 10.0:
                     rgb_inti = "126, 87, 194"
-                    rgb_luar = "30, 136, 229"
+                    rgb_luar = "66, 165, 245"
+                    hex_panah = "#7E57C2"
                 elif intensitas_acuan >= 2.0:
                     rgb_inti = "30, 136, 229"
                     rgb_luar = "77, 208, 225"
+                    hex_panah = "#1E88E5"
                 else:
                     rgb_inti = "77, 208, 225"
                     rgb_luar = "129, 212, 250"
+                    hex_panah = "#4DD0E1"
 
                 radar_aliran_data.append({
                     "wilayah": nama_kab,
@@ -264,9 +267,10 @@ def bangun_peta_web():
                     "kec_angin": kec_angin,
                     "hujan_now": hujan_now,
                     "hujan_besok": hujan_besok if hujan_besok is not None else 0.0,
-                    "intensitas": round(min(1.0, max(0.25, intensitas_acuan / 12.0)), 2),
+                    "intensitas": round(min(1.0, max(0.35, intensitas_acuan / 10.0)), 2),
                     "rgb_inti": rgb_inti,
-                    "rgb_luar": rgb_luar
+                    "rgb_luar": rgb_luar,
+                    "hex_panah": hex_panah
                 })
 
             def ambil_info(nama, field, default):
@@ -317,7 +321,7 @@ def bangun_peta_web():
             ).add_to(peta)
 
         except Exception as e:
-            print(f"Gagal memuat layer kabupaten/radar hujan di web: {e}")
+            print(f"Gagal memuat layer kabupaten/aliran hujan di web: {e}")
 
     grup_aliran = folium.FeatureGroup(name=nama_layer_aliran, show=True)
     grup_aliran.add_to(peta)
@@ -471,13 +475,12 @@ def bangun_peta_web():
     status_paparan_asap = ", ".join(peringatan_asap_kota) if peringatan_asap_kota else "Aman (Nihil sebaran ke kota)"
     total_tercatat = len(data_hotspot)
     jumlah_sampel_heat = len(titik_heatmap)
-    nama_grup_aliran_js = grup_aliran.get_name()
 
     ui_html = f"""
     <style>
       #ews-info-card {{
         position: fixed; top: 12px; left: 55px; z-index: 9999;
-        background-color: rgba(20, 24, 31, 0.90); color: #FFFFFF;
+        background-color: rgba(20, 24, 31, 0.92); color: #FFFFFF;
         padding: 10px 14px; border-radius: 8px; border-left: 4px solid #E53935;
         font-family: 'Segoe UI', Arial, sans-serif; box-shadow: 0 4px 12px rgba(0,0,0,0.4);
         max-width: 360px; transition: all 0.2s ease;
@@ -495,10 +498,10 @@ def bangun_peta_web():
 
       #ews-legend-box {{
         position: fixed; bottom: 28px; left: 12px; z-index: 9999;
-        background-color: rgba(255, 255, 255, 0.94); color: #263238;
+        background-color: rgba(255, 255, 255, 0.95); color: #263238;
         padding: 10px 14px; border-radius: 8px; border: 1px solid #CFD8DC;
         font-family: 'Segoe UI', Arial, sans-serif; font-size: 11px;
-        box-shadow: 0 2px 8px rgba(0,0,0,0.2); max-width: 245px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.2); max-width: 255px;
       }}
       #ews-legend-header {{
         display: flex; align-items: center; justify-content: space-between; gap: 12px;
@@ -512,13 +515,13 @@ def bangun_peta_web():
         border-radius: 2px; vertical-align: -1px;
       }}
 
-      #ews-radar-canvas {{
+      #ews-flow-canvas {{
         position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
-        pointer-events: none; z-index: 450;
+        pointer-events: none; z-index: 550;
       }}
     </style>
 
-    <canvas id="ews-radar-canvas"></canvas>
+    <canvas id="ews-flow-canvas"></canvas>
 
     <div id="ews-info-card">
       <div id="ews-info-header">
@@ -559,7 +562,7 @@ def bangun_peta_web():
         </div>
 
         <div id="leg-sec-aliran" class="ews-sec">
-          <div style="font-weight: bold; margin-bottom: 4px;">Radar & Aliran Hujan</div>
+          <div style="font-weight: bold; margin-bottom: 4px;">Aliran Hujan & Angin</div>
           <div><span class="ews-swatch" style="background:#7E57C2;"></span>Hujan Deras (≥ 10 mm)</div>
           <div><span class="ews-swatch" style="background:#1E88E5;"></span>Hujan Sedang (2 - 9.9 mm)</div>
           <div><span class="ews-swatch" style="background:#4DD0E1;"></span>Ringan / Arus Angin</div>
@@ -596,8 +599,7 @@ def bangun_peta_web():
 
       window.addEventListener('load', function () {{
         const radarData = {json.dumps(radar_aliran_data)};
-        const targetGroup = window[{json.dumps(nama_grup_aliran_js)}];
-        const canvas = document.getElementById('ews-radar-canvas');
+        const canvas = document.getElementById('ews-flow-canvas');
         const layerNames = {{
           risiko: {json.dumps(nama_layer_risiko)},
           aliran: {json.dumps(nama_layer_aliran)},
@@ -605,10 +607,21 @@ def bangun_peta_web():
           gambut: {json.dumps(nama_layer_gambut)}
         }};
 
-        if (!targetGroup || !canvas) return;
-        const mapObj = targetGroup._map;
+        if (!canvas) return;
         const ctx = canvas.getContext('2d');
-        let radarActive = true;
+        let flowActive = true;
+
+        function resolveMap() {{
+          for (const key of Object.keys(window)) {{
+            const obj = window[key];
+            if (obj && typeof obj.latLngToContainerPoint === 'function' && typeof obj.getZoom === 'function') {{
+              return obj;
+            }}
+          }}
+          return null;
+        }}
+
+        let mapObj = resolveMap();
 
         function resizeCanvas() {{
           canvas.width = window.innerWidth;
@@ -617,75 +630,136 @@ def bangun_peta_web():
         resizeCanvas();
         window.addEventListener('resize', resizeCanvas);
 
-        const streaks = [];
+        // Bangun jaringan aliran melengkung + partikel bergerak di sekitar tiap wilayah
+        const ribbons = [];
+        const particles = [];
+
         if (Array.isArray(radarData)) {{
           radarData.forEach((d, idx) => {{
-            const count = 4;
-            for (let i = 0; i < count; i++) {{
-              streaks.push({{
+            const numRibbons = 5;
+            for (let r = 0; r < numRibbons; r++) {{
+              const spreadOffset = (r - (numRibbons - 1) / 2) * 16;
+              const lengthScale = 0.75 + (r % 3) * 0.22;
+              const curveDir = (r % 2 === 0 ? 1 : -1) * 0.28;
+              ribbons.push({{
                 item: d,
-                phase: (idx * 0.23 + i / count) % 1.0,
-                offsetR: (i - 1.5) * 14
+                spreadOffset,
+                lengthScale,
+                curveDir,
+                phase: (idx * 0.19 + r * 0.27) % 1.0
               }});
+
+              for (let p = 0; p < 2; p++) {{
+                particles.push({{
+                  item: d,
+                  spreadOffset,
+                  lengthScale,
+                  curveDir,
+                  t: (p * 0.5 + r * 0.17 + idx * 0.11) % 1.0
+                }});
+              }}
             }}
           }});
         }}
 
+        function evalRibbonPoint(pt, rad, perpRad, spanLen, curveAmp, spreadOffset, tNorm) {{
+          const s = (tNorm - 0.5) * spanLen;
+          const arch = Math.sin(tNorm * Math.PI) * curveAmp;
+          const alongX = Math.sin(rad) * s;
+          const alongY = -Math.cos(rad) * s;
+          const perpX = Math.cos(perpRad) * (spreadOffset + arch);
+          const perpY = Math.sin(perpRad) * (spreadOffset + arch);
+          return {{
+            x: pt.x + alongX + perpX,
+            y: pt.y + alongY + perpY
+          }};
+        }}
+
         function drawFrame(nowMs) {{
+          if (!mapObj) mapObj = resolveMap();
           ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-          if (mapObj && radarActive && Array.isArray(radarData)) {{
+          if (mapObj && flowActive && Array.isArray(radarData)) {{
             const tSec = nowMs / 1000;
 
+            // 1. Sel radar gradasi lembut
             radarData.forEach((d, idx) => {{
               const pt = mapObj.latLngToContainerPoint([d.lat, d.lon]);
-              const pulse = 0.9 + 0.14 * Math.sin(tSec * 2.1 + idx);
-              const baseRadius = (36 + d.intensitas * 34) * pulse;
-
+              const pulse = 0.92 + 0.12 * Math.sin(tSec * 2.0 + idx);
+              const radius = (52 + d.intensitas * 48) * pulse;
               const rad = (d.arah_tiup || 0) * Math.PI / 180;
-              const drift = Math.sin(tSec * 1.1 + idx) * (6 + (d.kec_angin || 8) * 0.4);
+              const drift = Math.sin(tSec * 1.1 + idx) * 9;
               const cx = pt.x + Math.sin(rad) * drift;
               const cy = pt.y - Math.cos(rad) * drift;
 
-              const grad = ctx.createRadialGradient(cx, cy, 2, cx, cy, baseRadius);
-              const alphaInti = (0.20 + d.intensitas * 0.24).toFixed(2);
-              const alphaLuar = (0.08 + d.intensitas * 0.12).toFixed(2);
-              grad.addColorStop(0, `rgba(${{d.rgb_inti}}, ${{alphaInti}})`);
-              grad.addColorStop(0.55, `rgba(${{d.rgb_luar}}, ${{alphaLuar}})`);
+              const grad = ctx.createRadialGradient(cx, cy, 4, cx, cy, radius);
+              grad.addColorStop(0, `rgba(${{d.rgb_inti}}, ${{(0.28 + d.intensitas * 0.24).toFixed(2)}})`);
+              grad.addColorStop(0.55, `rgba(${{d.rgb_luar}}, ${{(0.14 + d.intensitas * 0.14).toFixed(2)}})`);
               grad.addColorStop(1, `rgba(${{d.rgb_luar}}, 0)`);
 
               ctx.beginPath();
-              ctx.arc(cx, cy, baseRadius, 0, Math.PI * 2);
+              ctx.arc(cx, cy, radius, 0, Math.PI * 2);
               ctx.fillStyle = grad;
               ctx.fill();
             }});
 
-            streaks.forEach((s) => {{
-              const d = s.item;
-              const speed = 0.22 + Math.min(0.65, (d.kec_angin || 8) / 28);
-              s.phase = (s.phase + speed * 0.012) % 1.0;
+            // 2. Garis aliran melengkung + kepala panah arah angin-hujan
+            ribbons.forEach((rb, rIdx) => {{
+              const d = rb.item;
+              const pt = mapObj.latLngToContainerPoint([d.lat, d.lon]);
+              const rad = (d.arah_tiup || 0) * Math.PI / 180;
+              const perpRad = rad + Math.PI / 2;
+              const spanLen = (68 + d.intensitas * 42) * rb.lengthScale;
+              const curveAmp = rb.curveDir * 24 + Math.sin(tSec * 1.4 + rIdx) * 4;
+
+              ctx.beginPath();
+              const steps = 14;
+              for (let i = 0; i <= steps; i++) {{
+                const u = i / steps;
+                const p = evalRibbonPoint(pt, rad, perpRad, spanLen, curveAmp, rb.spreadOffset, u);
+                if (i === 0) ctx.moveTo(p.x, p.y);
+                else ctx.lineTo(p.x, p.y);
+              }}
+              ctx.strokeStyle = `rgba(${{d.rgb_luar}}, ${{(0.42 + d.intensitas * 0.28).toFixed(2)}})`;
+              ctx.lineWidth = 1.6 + d.intensitas * 1.1;
+              ctx.lineCap = 'round';
+              ctx.stroke();
+
+              // Kepala panah di ujung aliran (berdenyut halus)
+              const tip = evalRibbonPoint(pt, rad, perpRad, spanLen, curveAmp, rb.spreadOffset, 0.92);
+              const prev = evalRibbonPoint(pt, rad, perpRad, spanLen, curveAmp, rb.spreadOffset, 0.72);
+              const angle = Math.atan2(tip.y - prev.y, tip.x - prev.x);
+              const headLen = 7.5;
+
+              ctx.beginPath();
+              ctx.moveTo(tip.x, tip.y);
+              ctx.lineTo(tip.x - headLen * Math.cos(angle - Math.PI / 6), tip.y - headLen * Math.sin(angle - Math.PI / 6));
+              ctx.moveTo(tip.x, tip.y);
+              ctx.lineTo(tip.x - headLen * Math.cos(angle + Math.PI / 6), tip.y - headLen * Math.sin(angle + Math.PI / 6));
+              ctx.strokeStyle = `rgba(224, 247, 250, ${{(0.68 + 0.25 * Math.sin(tSec * 3 + rIdx)).toFixed(2)}})`;
+              ctx.lineWidth = 1.8;
+              ctx.stroke();
+            }});
+
+            // 3. Partikel aliran bergerak otomatis sepanjang jalur
+            particles.forEach((pr) => {{
+              const d = pr.item;
+              const speed = 0.22 + Math.min(0.65, (d.kec_angin || 8) / 24);
+              pr.t = (pr.t + speed * 0.011) % 1.0;
 
               const pt = mapObj.latLngToContainerPoint([d.lat, d.lon]);
               const rad = (d.arah_tiup || 0) * Math.PI / 180;
               const perpRad = rad + Math.PI / 2;
+              const spanLen = (68 + d.intensitas * 42) * pr.lengthScale;
+              const curveAmp = pr.curveDir * 24;
 
-              const travel = (s.phase - 0.5) * 44;
-              const sx = pt.x + Math.cos(perpRad) * s.offsetR + Math.sin(rad) * travel;
-              const sy = pt.y + Math.sin(perpRad) * s.offsetR - Math.cos(rad) * travel;
-
-              const tailLen = 10 + d.intensitas * 10;
-              const ex = sx - Math.sin(rad) * tailLen;
-              const ey = sy + Math.cos(rad) * tailLen;
-
-              const fade = Math.sin(s.phase * Math.PI) * (0.28 + d.intensitas * 0.35);
+              const pos = evalRibbonPoint(pt, rad, perpRad, spanLen, curveAmp, pr.spreadOffset, pr.t);
+              const alpha = Math.sin(pr.t * Math.PI) * (0.55 + d.intensitas * 0.35);
 
               ctx.beginPath();
-              ctx.moveTo(ex, ey);
-              ctx.lineTo(sx, sy);
-              ctx.strokeStyle = `rgba(${{d.rgb_luar}}, ${{fade.toFixed(2)}})`;
-              ctx.lineWidth = 1.6 + d.intensitas * 1.2;
-              ctx.lineCap = 'round';
-              ctx.stroke();
+              ctx.arc(pos.x, pos.y, 2.3 + d.intensitas * 1.2, 0, Math.PI * 2);
+              ctx.fillStyle = `rgba(255, 255, 255, ${{alpha.toFixed(2)}})`;
+              ctx.fill();
             }});
           }}
 
@@ -693,17 +767,29 @@ def bangun_peta_web():
         }}
         requestAnimationFrame(drawFrame);
 
-        function syncLegendWithActiveLayers() {{
-          if (!mapObj) return;
-          const activeNames = new Set();
-          mapObj.eachLayer((lyr) => {{
-            if (lyr.options && lyr.options.name) {{
-              activeNames.add(lyr.options.name);
+        function readCheckedOverlays() {{
+          const checked = new Set();
+          document.querySelectorAll('.leaflet-control-layers-overlays input[type="checkbox"]').forEach((cb) => {{
+            if (cb.checked) {{
+              const lbl = cb.parentElement ? cb.parentElement.textContent.trim() : '';
+              if (lbl) checked.add(lbl);
             }}
           }});
+          return checked;
+        }}
 
-          radarActive = activeNames.has(layerNames.aliran);
-          canvas.style.display = radarActive ? 'block' : 'none';
+        function syncLegendWithActiveLayers() {{
+          const activeNames = readCheckedOverlays();
+          if (mapObj && activeNames.size === 0) {{
+            mapObj.eachLayer((lyr) => {{
+              if (lyr.options && lyr.options.name) {{
+                activeNames.add(lyr.options.name);
+              }}
+            }});
+          }}
+
+          flowActive = activeNames.has(layerNames.aliran);
+          canvas.style.display = flowActive ? 'block' : 'none';
 
           const setVis = (id, visible) => {{
             const el = document.getElementById(id);
@@ -714,8 +800,8 @@ def bangun_peta_web():
           setVis('leg-sec-risiko', activeNames.has(layerNames.risiko));
           setVis('info-row-risiko', activeNames.has(layerNames.risiko));
 
-          setVis('leg-sec-aliran', radarActive);
-          setVis('info-row-hujan', radarActive);
+          setVis('leg-sec-aliran', flowActive);
+          setVis('info-row-hujan', flowActive);
 
           setVis('leg-sec-asap', activeNames.has(layerNames.asap));
           setVis('info-row-asap', activeNames.has(layerNames.asap));
@@ -723,10 +809,12 @@ def bangun_peta_web():
           setVis('leg-sec-gambut', activeNames.has(layerNames.gambut));
         }}
 
-        if (mapObj) {{
-          syncLegendWithActiveLayers();
-          mapObj.on('overlayadd overlayremove', syncLegendWithActiveLayers);
-        }}
+        syncLegendWithActiveLayers();
+        document.addEventListener('change', (e) => {{
+          if (e.target && e.target.closest && e.target.closest('.leaflet-control-layers')) {{
+            syncLegendWithActiveLayers();
+          }}
+        }});
       }});
     </script>
     """
