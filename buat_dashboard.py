@@ -191,13 +191,6 @@ def bangun_peta_web():
     )
 
     folium.TileLayer(
-        tiles="OpenStreetMap",
-        name="Peta Jalan (OpenStreetMap)",
-        overlay=False,
-        control=True
-    ).add_to(peta)
-
-    folium.TileLayer(
         tiles="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
         attr="Esri World Imagery",
         name="Citra Satelit (Esri)",
@@ -206,9 +199,16 @@ def bangun_peta_web():
     ).add_to(peta)
 
     folium.TileLayer(
-        tiles="https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",
-        attr='© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> © CARTO',
-        name="Mode Gelap (CartoDB Dark)",
+        tiles="OpenStreetMap",
+        name="Peta Jalan (OpenStreetMap)",
+        overlay=False,
+        control=True
+    ).add_to(peta)
+
+    folium.TileLayer(
+        tiles="https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}",
+        attr="Esri World Topo",
+        name="Topografi (Esri Topo)",
         overlay=False,
         control=True
     ).add_to(peta)
@@ -248,16 +248,13 @@ def bangun_peta_web():
                 intensitas_acuan = max(hujan_now, (hujan_besok or 0.0) / 5.0)
                 if intensitas_acuan >= 10.0:
                     rgb_inti = "126, 87, 194"
-                    rgb_luar = "66, 165, 245"
-                    hex_panah = "#7E57C2"
+                    rgb_luar = "79, 195, 247"
                 elif intensitas_acuan >= 2.0:
                     rgb_inti = "30, 136, 229"
                     rgb_luar = "77, 208, 225"
-                    hex_panah = "#1E88E5"
                 else:
                     rgb_inti = "77, 208, 225"
                     rgb_luar = "129, 212, 250"
-                    hex_panah = "#4DD0E1"
 
                 radar_aliran_data.append({
                     "wilayah": nama_kab,
@@ -269,8 +266,7 @@ def bangun_peta_web():
                     "hujan_besok": hujan_besok if hujan_besok is not None else 0.0,
                     "intensitas": round(min(1.0, max(0.35, intensitas_acuan / 10.0)), 2),
                     "rgb_inti": rgb_inti,
-                    "rgb_luar": rgb_luar,
-                    "hex_panah": hex_panah
+                    "rgb_luar": rgb_luar
                 })
 
             def ambil_info(nama, field, default):
@@ -630,49 +626,31 @@ def bangun_peta_web():
         resizeCanvas();
         window.addEventListener('resize', resizeCanvas);
 
-        // Bangun jaringan aliran melengkung + partikel bergerak di sekitar tiap wilayah
-        const ribbons = [];
-        const particles = [];
-
+        // Streamlines melengkung mengalir maju searah tiupan angin (tanpa butiran titik besar)
+        const streamlines = [];
         if (Array.isArray(radarData)) {{
           radarData.forEach((d, idx) => {{
-            const numRibbons = 5;
-            for (let r = 0; r < numRibbons; r++) {{
-              const spreadOffset = (r - (numRibbons - 1) / 2) * 16;
-              const lengthScale = 0.75 + (r % 3) * 0.22;
-              const curveDir = (r % 2 === 0 ? 1 : -1) * 0.28;
-              ribbons.push({{
+            const count = 4;
+            for (let i = 0; i < count; i++) {{
+              const sideOffset = (i - (count - 1) / 2) * 20;
+              const bend = (i % 2 === 0 ? 1 : -1) * 16;
+              streamlines.push({{
                 item: d,
-                spreadOffset,
-                lengthScale,
-                curveDir,
-                phase: (idx * 0.19 + r * 0.27) % 1.0
+                sideOffset,
+                bend,
+                phase: (idx * 0.21 + i * 0.25) % 1.0
               }});
-
-              for (let p = 0; p < 2; p++) {{
-                particles.push({{
-                  item: d,
-                  spreadOffset,
-                  lengthScale,
-                  curveDir,
-                  t: (p * 0.5 + r * 0.17 + idx * 0.11) % 1.0
-                }});
-              }}
             }}
           }});
         }}
 
-        function evalRibbonPoint(pt, rad, perpRad, spanLen, curveAmp, spreadOffset, tNorm) {{
-          const s = (tNorm - 0.5) * spanLen;
-          const arch = Math.sin(tNorm * Math.PI) * curveAmp;
-          const alongX = Math.sin(rad) * s;
-          const alongY = -Math.cos(rad) * s;
-          const perpX = Math.cos(perpRad) * (spreadOffset + arch);
-          const perpY = Math.sin(perpRad) * (spreadOffset + arch);
-          return {{
-            x: pt.x + alongX + perpX,
-            y: pt.y + alongY + perpY
-          }};
+        function streamPoint(pt, dirRad, perpRad, sideOffset, bend, u) {{
+          const len = 72 + u * 24;
+          const along = (u - 0.5) * len;
+          const curve = Math.sin(u * Math.PI) * bend;
+          const x = pt.x + Math.sin(dirRad) * along + Math.cos(perpRad) * (sideOffset + curve);
+          const y = pt.y - Math.cos(dirRad) * along + Math.sin(perpRad) * (sideOffset + curve);
+          return {{ x, y }};
         }}
 
         function drawFrame(nowMs) {{
@@ -682,19 +660,19 @@ def bangun_peta_web():
           if (mapObj && flowActive && Array.isArray(radarData)) {{
             const tSec = nowMs / 1000;
 
-            // 1. Sel radar gradasi lembut
+            // 1. Gradasi sel radar lembut
             radarData.forEach((d, idx) => {{
               const pt = mapObj.latLngToContainerPoint([d.lat, d.lon]);
-              const pulse = 0.92 + 0.12 * Math.sin(tSec * 2.0 + idx);
-              const radius = (52 + d.intensitas * 48) * pulse;
-              const rad = (d.arah_tiup || 0) * Math.PI / 180;
-              const drift = Math.sin(tSec * 1.1 + idx) * 9;
-              const cx = pt.x + Math.sin(rad) * drift;
-              const cy = pt.y - Math.cos(rad) * drift;
+              const pulse = 0.94 + 0.08 * Math.sin(tSec * 1.8 + idx);
+              const radius = (58 + d.intensitas * 52) * pulse;
+              const dirRad = (d.arah_tiup || 0) * Math.PI / 180;
+              const drift = Math.sin(tSec * 1.0 + idx) * 8;
+              const cx = pt.x + Math.sin(dirRad) * drift;
+              const cy = pt.y - Math.cos(dirRad) * drift;
 
               const grad = ctx.createRadialGradient(cx, cy, 4, cx, cy, radius);
-              grad.addColorStop(0, `rgba(${{d.rgb_inti}}, ${{(0.28 + d.intensitas * 0.24).toFixed(2)}})`);
-              grad.addColorStop(0.55, `rgba(${{d.rgb_luar}}, ${{(0.14 + d.intensitas * 0.14).toFixed(2)}})`);
+              grad.addColorStop(0, `rgba(${{d.rgb_inti}}, ${{(0.24 + d.intensitas * 0.20).toFixed(2)}})`);
+              grad.addColorStop(0.55, `rgba(${{d.rgb_luar}}, ${{(0.12 + d.intensitas * 0.12).toFixed(2)}})`);
               grad.addColorStop(1, `rgba(${{d.rgb_luar}}, 0)`);
 
               ctx.beginPath();
@@ -703,63 +681,51 @@ def bangun_peta_web():
               ctx.fill();
             }});
 
-            // 2. Garis aliran melengkung + kepala panah arah angin-hujan
-            ribbons.forEach((rb, rIdx) => {{
-              const d = rb.item;
+            // 2. Garis arus melengkung + kepala panah halus mengalir searah angin
+            streamlines.forEach((st, sIdx) => {{
+              const d = st.item;
+              const speed = 0.25 + Math.min(0.65, (d.kec_angin || 8) / 24);
+              st.phase = (st.phase + speed * 0.012) % 1.0;
+
               const pt = mapObj.latLngToContainerPoint([d.lat, d.lon]);
-              const rad = (d.arah_tiup || 0) * Math.PI / 180;
-              const perpRad = rad + Math.PI / 2;
-              const spanLen = (68 + d.intensitas * 42) * rb.lengthScale;
-              const curveAmp = rb.curveDir * 24 + Math.sin(tSec * 1.4 + rIdx) * 4;
+              const dirRad = (d.arah_tiup || 0) * Math.PI / 180;
+              const perpRad = dirRad + Math.PI / 2;
+
+              const shift = (st.phase - 0.5) * 26;
+              const basePt = {{
+                x: pt.x + Math.sin(dirRad) * shift,
+                y: pt.y - Math.cos(dirRad) * shift
+              }};
+
+              const alpha = (0.38 + d.intensitas * 0.28) * (0.7 + 0.3 * Math.sin(tSec * 2.2 + sIdx));
 
               ctx.beginPath();
-              const steps = 14;
-              for (let i = 0; i <= steps; i++) {{
-                const u = i / steps;
-                const p = evalRibbonPoint(pt, rad, perpRad, spanLen, curveAmp, rb.spreadOffset, u);
-                if (i === 0) ctx.moveTo(p.x, p.y);
+              const steps = 16;
+              for (let k = 0; k <= steps; k++) {{
+                const u = k / steps;
+                const p = streamPoint(basePt, dirRad, perpRad, st.sideOffset, st.bend, u);
+                if (k === 0) ctx.moveTo(p.x, p.y);
                 else ctx.lineTo(p.x, p.y);
               }}
-              ctx.strokeStyle = `rgba(${{d.rgb_luar}}, ${{(0.42 + d.intensitas * 0.28).toFixed(2)}})`;
-              ctx.lineWidth = 1.6 + d.intensitas * 1.1;
+              ctx.strokeStyle = `rgba(179, 229, 252, ${{alpha.toFixed(2)}})`;
+              ctx.lineWidth = 1.5 + d.intensitas * 0.9;
               ctx.lineCap = 'round';
               ctx.stroke();
 
-              // Kepala panah di ujung aliran (berdenyut halus)
-              const tip = evalRibbonPoint(pt, rad, perpRad, spanLen, curveAmp, rb.spreadOffset, 0.92);
-              const prev = evalRibbonPoint(pt, rad, perpRad, spanLen, curveAmp, rb.spreadOffset, 0.72);
-              const angle = Math.atan2(tip.y - prev.y, tip.x - prev.x);
-              const headLen = 7.5;
+              // Satu kepala panah halus di ujung arus
+              const tip = streamPoint(basePt, dirRad, perpRad, st.sideOffset, st.bend, 1.0);
+              const prev = streamPoint(basePt, dirRad, perpRad, st.sideOffset, st.bend, 0.8);
+              const ang = Math.atan2(tip.y - prev.y, tip.x - prev.x);
+              const headLen = 6.5;
 
               ctx.beginPath();
               ctx.moveTo(tip.x, tip.y);
-              ctx.lineTo(tip.x - headLen * Math.cos(angle - Math.PI / 6), tip.y - headLen * Math.sin(angle - Math.PI / 6));
+              ctx.lineTo(tip.x - headLen * Math.cos(ang - Math.PI / 6), tip.y - headLen * Math.sin(ang - Math.PI / 6));
               ctx.moveTo(tip.x, tip.y);
-              ctx.lineTo(tip.x - headLen * Math.cos(angle + Math.PI / 6), tip.y - headLen * Math.sin(angle + Math.PI / 6));
-              ctx.strokeStyle = `rgba(224, 247, 250, ${{(0.68 + 0.25 * Math.sin(tSec * 3 + rIdx)).toFixed(2)}})`;
-              ctx.lineWidth = 1.8;
+              ctx.lineTo(tip.x - headLen * Math.cos(ang + Math.PI / 6), tip.y - headLen * Math.sin(ang + Math.PI / 6));
+              ctx.strokeStyle = `rgba(224, 247, 250, ${{Math.min(0.9, alpha + 0.2).toFixed(2)}})`;
+              ctx.lineWidth = 1.5;
               ctx.stroke();
-            }});
-
-            // 3. Partikel aliran bergerak otomatis sepanjang jalur
-            particles.forEach((pr) => {{
-              const d = pr.item;
-              const speed = 0.22 + Math.min(0.65, (d.kec_angin || 8) / 24);
-              pr.t = (pr.t + speed * 0.011) % 1.0;
-
-              const pt = mapObj.latLngToContainerPoint([d.lat, d.lon]);
-              const rad = (d.arah_tiup || 0) * Math.PI / 180;
-              const perpRad = rad + Math.PI / 2;
-              const spanLen = (68 + d.intensitas * 42) * pr.lengthScale;
-              const curveAmp = pr.curveDir * 24;
-
-              const pos = evalRibbonPoint(pt, rad, perpRad, spanLen, curveAmp, pr.spreadOffset, pr.t);
-              const alpha = Math.sin(pr.t * Math.PI) * (0.55 + d.intensitas * 0.35);
-
-              ctx.beginPath();
-              ctx.arc(pos.x, pos.y, 2.3 + d.intensitas * 1.2, 0, Math.PI * 2);
-              ctx.fillStyle = `rgba(255, 255, 255, ${{alpha.toFixed(2)}})`;
-              ctx.fill();
             }});
           }}
 
