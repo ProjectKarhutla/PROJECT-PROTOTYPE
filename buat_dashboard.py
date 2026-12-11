@@ -314,7 +314,6 @@ def bangun_peta_web():
         except Exception as e:
             print(f"Gagal memuat layer kabupaten/aliran hujan di web: {e}")
 
-    # FeatureGroup khusus untuk menampung aliran curah hujan & angin otomatis
     grup_aliran = folium.FeatureGroup(name=nama_layer_aliran, show=True)
     grup_aliran.add_to(peta)
 
@@ -467,8 +466,8 @@ def bangun_peta_web():
     status_paparan_asap = ", ".join(peringatan_asap_kota) if peringatan_asap_kota else "Aman (Nihil sebaran ke kota)"
     total_tercatat = len(data_hotspot)
     jumlah_sampel_heat = len(titik_heatmap)
+    nama_grup_aliran_js = grup_aliran.get_name()
 
-    # Panel Info & Legenda Buka-Tutup + Adaptif Terhadap Layer Aktif
     ui_html = f"""
     <style>
       #ews-info-card {{
@@ -509,14 +508,15 @@ def bangun_peta_web():
       }}
 
       @keyframes ewsFlowDrift {{
-        0% {{ transform: translate(0px, 0px); opacity: 0.35; }}
-        50% {{ opacity: 0.95; }}
-        100% {{ transform: translate(var(--dx, 14px), var(--dy, -8px)); opacity: 0.35; }}
+        0% {{ transform: translate(0px, 0px); opacity: 0.45; }}
+        50% {{ opacity: 1; }}
+        100% {{ transform: translate(var(--dx, 16px), var(--dy, -10px)); opacity: 0.45; }}
       }}
       .ews-wind-arrow {{
         display: inline-flex; align-items: center; justify-content: center;
-        font-size: 15px; font-weight: bold; text-shadow: 0 0 6px rgba(0,0,0,0.55);
-        animation: ewsFlowDrift var(--dur, 2.6s) ease-in-out infinite;
+        font-size: 20px; font-weight: 900;
+        text-shadow: 0 0 4px #FFFFFF, 0 0 8px rgba(0,0,0,0.65);
+        animation: ewsFlowDrift var(--dur, 2.4s) ease-in-out infinite;
         pointer-events: auto; cursor: pointer;
       }}
     </style>
@@ -595,8 +595,9 @@ def bangun_peta_web():
         btn.textContent = collapsed ? 'Legenda' : 'Tutup';
       }}
 
-      (function initAdaptiveAndFlow() {{
+      window.addEventListener('load', function () {{
         const vektorData = {json.dumps(vektor_aliran_data)};
+        const targetGroup = window[{json.dumps(nama_grup_aliran_js)}];
         const layerNames = {{
           risiko: {json.dumps(nama_layer_risiko)},
           aliran: {json.dumps(nama_layer_aliran)},
@@ -604,35 +605,27 @@ def bangun_peta_web():
           gambut: {json.dumps(nama_layer_gambut)}
         }};
 
-        function findMapInstance() {{
-          for (const key of Object.keys(window)) {{
-            if (key.startsWith('map_') && window[key] && typeof window[key].eachLayer === 'function') {{
-              return window[key];
-            }}
-          }}
-          return null;
-        }}
+        if (!targetGroup || typeof targetGroup.addLayer !== 'function') return;
+        const mapObj = targetGroup._map;
 
-        const mapObj = findMapInstance();
-        const flowLayerGroup = L.layerGroup();
-
-        if (mapObj && Array.isArray(vektorData)) {{
+        if (Array.isArray(vektorData)) {{
           vektorData.forEach((v) => {{
             const rad = (v.arah_tiup || 0) * Math.PI / 180;
-            const speedFactor = Math.max(0.4, Math.min(2.2, (v.kec_angin || 8) / 10));
-            const dx = (Math.sin(rad) * 14 * speedFactor).toFixed(1) + 'px';
-            const dy = (-Math.cos(rad) * 14 * speedFactor).toFixed(1) + 'px';
-            const dur = Math.max(1.4, (4.2 - speedFactor)).toFixed(1) + 's';
+            const speedFactor = Math.max(0.5, Math.min(2.2, (v.kec_angin || 8) / 10));
+            const dx = (Math.sin(rad) * 18 * speedFactor).toFixed(1) + 'px';
+            const dy = (-Math.cos(rad) * 18 * speedFactor).toFixed(1) + 'px';
+            const dur = Math.max(1.3, (3.8 - speedFactor)).toFixed(1) + 's';
             const rotDeg = ((v.arah_tiup || 0) - 90).toFixed(0);
 
-            const iconHtml = `<div class="ews-wind-arrow" style="color:${{v.warna}}; --dx:${{dx}}; --dy:${{dy}}; --dur:${{dur}};">` +
-                             `<span style="display:inline-block; transform:rotate(${{rotDeg}}deg);">➤</span></div>`;
+            const iconHtml =
+              `<div class="ews-wind-arrow" style="color:${{v.warna}}; --dx:${{dx}}; --dy:${{dy}}; --dur:${{dur}};">` +
+              `<span style="display:inline-block; transform:rotate(${{rotDeg}}deg);">➤</span></div>`;
 
             const divIcon = L.divIcon({{
               html: iconHtml,
-              className: '',
-              iconSize: [24, 24],
-              iconAnchor: [12, 12]
+              className: 'ews-flow-icon',
+              iconSize: [28, 28],
+              iconAnchor: [14, 14]
             }});
 
             const marker = L.marker([v.lat, v.lon], {{ icon: divIcon }});
@@ -643,9 +636,8 @@ def bangun_peta_web():
               `Hujan Saat Ini: <b>${{v.hujan_now}} mm</b><br>` +
               `Prakiraan Besok: <b>${{v.hujan_besok}} mm</b>`
             );
-            marker.addTo(flowLayerGroup);
+            targetGroup.addLayer(marker);
           }});
-          flowLayerGroup.addTo(mapObj);
         }}
 
         function syncLegendWithActiveLayers() {{
@@ -657,13 +649,6 @@ def bangun_peta_web():
             }}
           }});
 
-          const hasFlow = activeNames.has(layerNames.aliran);
-          if (hasFlow && !mapObj.hasLayer(flowLayerGroup)) {{
-            flowLayerGroup.addTo(mapObj);
-          }} else if (!hasFlow && mapObj.hasLayer(flowLayerGroup)) {{
-            mapObj.removeLayer(flowLayerGroup);
-          }}
-
           const setVis = (id, visible) => {{
             const el = document.getElementById(id);
             if (!el) return;
@@ -673,8 +658,8 @@ def bangun_peta_web():
           setVis('leg-sec-risiko', activeNames.has(layerNames.risiko));
           setVis('info-row-risiko', activeNames.has(layerNames.risiko));
 
-          setVis('leg-sec-aliran', hasFlow);
-          setVis('info-row-hujan', hasFlow);
+          setVis('leg-sec-aliran', activeNames.has(layerNames.aliran));
+          setVis('info-row-hujan', activeNames.has(layerNames.aliran));
 
           setVis('leg-sec-asap', activeNames.has(layerNames.asap));
           setVis('info-row-asap', activeNames.has(layerNames.asap));
@@ -686,7 +671,7 @@ def bangun_peta_web():
           syncLegendWithActiveLayers();
           mapObj.on('overlayadd overlayremove', syncLegendWithActiveLayers);
         }}
-      }})();
+      }});
     </script>
     """
     peta.get_root().html.add_child(folium.Element(ui_html))
