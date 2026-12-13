@@ -1,5 +1,5 @@
 {
-  "waktu_analisis": "13 Dec 2026, 16:01 WITA",
+  "waktu_analisis": "13 Dec 2026, 17:52 WITA",
   "tanggal_prediksi": "2026-12-14",
   "wilayah": {
     "Kab. Balangan": {
@@ -45,28 +45,6 @@
       "kelembapan_min": 69.0,
       "hujan_mm": 20.3,
       "angin_max": 13.8
-    },
-    "Kab. Hulu Sungai Tengah": {
-      "kabupaten": "Kab. Hulu Sungai Tengah",
-      "tanggal": "2026-12-14",
-      "probabilitas": 19,
-      "kategori": "RENDAH",
-      "warna": "#2E7D32",
-      "suhu_max": 31.4,
-      "kelembapan_min": 71.0,
-      "hujan_mm": 13.1,
-      "angin_max": 9.4
-    },
-    "Kab. Hulu Sungai Utara": {
-      "kabupaten": "Kab. Hulu Sungai Utara",
-      "tanggal": "2026-12-14",
-      "probabilitas": 60,
-      "kategori": "TINGGI",
-      "warna": "#E65100",
-      "suhu_max": 33.1,
-      "kelembapan_min": 61.0,
-      "hujan_mm": 3.5,
-      "angin_max": 10.5
     },
     "Kab. Kotabaru": {
       "kabupaten": "Kab. Kotabaru",
