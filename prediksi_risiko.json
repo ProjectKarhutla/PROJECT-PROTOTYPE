@@ -1,5 +1,5 @@
 {
-  "waktu_analisis": "17 Dec 2026, 07:40 WITA",
+  "waktu_analisis": "17 Dec 2026, 08:09 WITA",
   "tanggal_prediksi": "2026-12-18",
   "wilayah": {
     "Kab. Balangan": {
@@ -12,17 +12,6 @@
       "kelembapan_min": 65.0,
       "hujan_mm": 7.6,
       "angin_max": 12.8
-    },
-    "Kab. Banjar": {
-      "kabupaten": "Kab. Banjar",
-      "tanggal": "2026-12-18",
-      "probabilitas": 17,
-      "kategori": "RENDAH",
-      "warna": "#2E7D32",
-      "suhu_max": 31.4,
-      "kelembapan_min": 71.0,
-      "hujan_mm": 13.0,
-      "angin_max": 7.2
     },
     "Kab. Batola": {
       "kabupaten": "Kab. Batola",
@@ -122,39 +111,6 @@
       "kelembapan_min": 67.0,
       "hujan_mm": 16.0,
       "angin_max": 10.7
-    },
-    "Kab.Kotabaru": {
-      "kabupaten": "Kab.Kotabaru",
-      "tanggal": "2026-12-18",
-      "probabilitas": 24,
-      "kategori": "RENDAH",
-      "warna": "#2E7D32",
-      "suhu_max": 31.6,
-      "kelembapan_min": 66.0,
-      "hujan_mm": 16.5,
-      "angin_max": 9.5
-    },
-    "Kota Banjarbaru": {
-      "kabupaten": "Kota Banjarbaru",
-      "tanggal": "2026-12-18",
-      "probabilitas": 24,
-      "kategori": "RENDAH",
-      "warna": "#2E7D32",
-      "suhu_max": 31.7,
-      "kelembapan_min": 69.0,
-      "hujan_mm": 6.5,
-      "angin_max": 13.0
-    },
-    "Kota Banjarmasin": {
-      "kabupaten": "Kota Banjarmasin",
-      "tanggal": "2026-12-18",
-      "probabilitas": 27,
-      "kategori": "RENDAH",
-      "warna": "#2E7D32",
-      "suhu_max": 32.3,
-      "kelembapan_min": 66.0,
-      "hujan_mm": 6.7,
-      "angin_max": 9.6
     }
   }
 }
