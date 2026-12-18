@@ -1,5 +1,5 @@
 {
-  "waktu_analisis": "19 Dec 2026, 03:15 WITA",
+  "waktu_analisis": "19 Dec 2026, 03:52 WITA",
   "tanggal_prediksi": "2026-12-20",
   "wilayah": {
     "Kab. Balangan": {
@@ -100,6 +100,28 @@
       "kelembapan_min": 67.0,
       "hujan_mm": 9.7,
       "angin_max": 9.4
+    },
+    "Kab. Tanah Laut": {
+      "kabupaten": "Kab. Tanah Laut",
+      "tanggal": "2026-12-20",
+      "probabilitas": 16,
+      "kategori": "RENDAH",
+      "warna": "#2E7D32",
+      "suhu_max": 30.8,
+      "kelembapan_min": 76.0,
+      "hujan_mm": 12.1,
+      "angin_max": 14.9
+    },
+    "Kab. Tapin": {
+      "kabupaten": "Kab. Tapin",
+      "tanggal": "2026-12-20",
+      "probabilitas": 26,
+      "kategori": "RENDAH",
+      "warna": "#2E7D32",
+      "suhu_max": 31.9,
+      "kelembapan_min": 67.0,
+      "hujan_mm": 12.1,
+      "angin_max": 11.4
     },
     "Kab.Kotabaru": {
       "kabupaten": "Kab.Kotabaru",
