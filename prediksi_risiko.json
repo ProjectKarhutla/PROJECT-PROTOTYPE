@@ -1,5 +1,5 @@
 {
-  "waktu_analisis": "19 Dec 2026, 13:56 WITA",
+  "waktu_analisis": "19 Dec 2026, 14:26 WITA",
   "tanggal_prediksi": "2026-12-20",
   "wilayah": {
     "Kab. Balangan": {
@@ -22,6 +22,17 @@
       "suhu_max": 32.1,
       "kelembapan_min": 67.0,
       "hujan_mm": 8.0,
+      "angin_max": 9.9
+    },
+    "Kab. Batola": {
+      "kabupaten": "Kab. Batola",
+      "tanggal": "2026-12-20",
+      "probabilitas": 33,
+      "kategori": "RENDAH",
+      "warna": "#2E7D32",
+      "suhu_max": 32.8,
+      "kelembapan_min": 62.0,
+      "hujan_mm": 7.3,
       "angin_max": 9.9
     },
     "Kab. Hulu Sungai Selatan": {
