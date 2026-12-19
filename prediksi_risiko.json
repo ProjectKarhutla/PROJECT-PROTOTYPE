@@ -1,5 +1,5 @@
 {
-  "waktu_analisis": "19 Dec 2026, 11:26 WITA",
+  "waktu_analisis": "19 Dec 2026, 12:05 WITA",
   "tanggal_prediksi": "2026-12-20",
   "wilayah": {
     "Kab. Balangan": {
@@ -78,6 +78,28 @@
       "kelembapan_min": 63.0,
       "hujan_mm": 13.2,
       "angin_max": 9.7
+    },
+    "Kab. Tabalong": {
+      "kabupaten": "Kab. Tabalong",
+      "tanggal": "2026-12-20",
+      "probabilitas": 18,
+      "kategori": "RENDAH",
+      "warna": "#2E7D32",
+      "suhu_max": 30.8,
+      "kelembapan_min": 72.0,
+      "hujan_mm": 20.2,
+      "angin_max": 13.2
+    },
+    "Kab. Tanah Bumbu": {
+      "kabupaten": "Kab. Tanah Bumbu",
+      "tanggal": "2026-12-20",
+      "probabilitas": 31,
+      "kategori": "RENDAH",
+      "warna": "#2E7D32",
+      "suhu_max": 32.7,
+      "kelembapan_min": 63.0,
+      "hujan_mm": 13.4,
+      "angin_max": 8.6
     },
     "Kab. Tanah Laut": {
       "kabupaten": "Kab. Tanah Laut",
