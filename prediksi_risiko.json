@@ -1,5 +1,5 @@
 {
-  "waktu_analisis": "24 Dec 2026, 13:32 WITA",
+  "waktu_analisis": "24 Dec 2026, 14:27 WITA",
   "tanggal_prediksi": "2026-12-25",
   "wilayah": {
     "Kab. Balangan": {
@@ -133,6 +133,28 @@
       "kelembapan_min": 66.0,
       "hujan_mm": 15.1,
       "angin_max": 11.5
+    },
+    "Kota Banjarbaru": {
+      "kabupaten": "Kota Banjarbaru",
+      "tanggal": "2026-12-25",
+      "probabilitas": 24,
+      "kategori": "RENDAH",
+      "warna": "#2E7D32",
+      "suhu_max": 30.9,
+      "kelembapan_min": 69.0,
+      "hujan_mm": 8.6,
+      "angin_max": 17.4
+    },
+    "Kota Banjarmasin": {
+      "kabupaten": "Kota Banjarmasin",
+      "tanggal": "2026-12-25",
+      "probabilitas": 22,
+      "kategori": "RENDAH",
+      "warna": "#2E7D32",
+      "suhu_max": 31.2,
+      "kelembapan_min": 69.0,
+      "hujan_mm": 10.6,
+      "angin_max": 13.1
     }
   }
 }
