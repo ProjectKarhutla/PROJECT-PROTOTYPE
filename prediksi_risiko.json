@@ -1,160 +1,160 @@
 {
-  "waktu_analisis": "25 Dec 2026, 23:47 WITA",
-  "tanggal_prediksi": "2026-12-26",
+  "waktu_analisis": "26 Dec 2026, 00:29 WITA",
+  "tanggal_prediksi": "2026-12-27",
   "wilayah": {
     "Kab. Balangan": {
       "kabupaten": "Kab. Balangan",
-      "tanggal": "2026-12-26",
-      "probabilitas": 20,
+      "tanggal": "2026-12-27",
+      "probabilitas": 14,
       "kategori": "RENDAH",
       "warna": "#2E7D32",
-      "suhu_max": 31.3,
-      "kelembapan_min": 68.0,
-      "hujan_mm": 14.3,
-      "angin_max": 7.7
+      "suhu_max": 30.7,
+      "kelembapan_min": 71.0,
+      "hujan_mm": 11.5,
+      "angin_max": 6.6
     },
     "Kab. Banjar": {
       "kabupaten": "Kab. Banjar",
-      "tanggal": "2026-12-26",
-      "probabilitas": 8,
+      "tanggal": "2026-12-27",
+      "probabilitas": 30,
+      "kategori": "RENDAH",
+      "warna": "#2E7D32",
+      "suhu_max": 29.5,
+      "kelembapan_min": 75.0,
+      "hujan_mm": 2.4,
+      "angin_max": 8.1
+    },
+    "Kab. Batola": {
+      "kabupaten": "Kab. Batola",
+      "tanggal": "2026-12-27",
+      "probabilitas": 14,
+      "kategori": "RENDAH",
+      "warna": "#2E7D32",
+      "suhu_max": 30.5,
+      "kelembapan_min": 72.0,
+      "hujan_mm": 5.0,
+      "angin_max": 9.5
+    },
+    "Kab. Hulu Sungai Selatan": {
+      "kabupaten": "Kab. Hulu Sungai Selatan",
+      "tanggal": "2026-12-27",
+      "probabilitas": 32,
       "kategori": "RENDAH",
       "warna": "#2E7D32",
       "suhu_max": 30.1,
       "kelembapan_min": 76.0,
-      "hujan_mm": 22.9,
-      "angin_max": 8.0
-    },
-    "Kab. Batola": {
-      "kabupaten": "Kab. Batola",
-      "tanggal": "2026-12-26",
-      "probabilitas": 23,
-      "kategori": "RENDAH",
-      "warna": "#2E7D32",
-      "suhu_max": 31.4,
-      "kelembapan_min": 68.0,
-      "hujan_mm": 13.9,
-      "angin_max": 11.4
-    },
-    "Kab. Hulu Sungai Selatan": {
-      "kabupaten": "Kab. Hulu Sungai Selatan",
-      "tanggal": "2026-12-26",
-      "probabilitas": 14,
-      "kategori": "RENDAH",
-      "warna": "#2E7D32",
-      "suhu_max": 30.9,
-      "kelembapan_min": 74.0,
-      "hujan_mm": 19.8,
+      "hujan_mm": 4.9,
       "angin_max": 9.1
     },
     "Kab. Hulu Sungai Tengah": {
       "kabupaten": "Kab. Hulu Sungai Tengah",
-      "tanggal": "2026-12-26",
-      "probabilitas": 6,
+      "tanggal": "2026-12-27",
+      "probabilitas": 7,
       "kategori": "RENDAH",
       "warna": "#2E7D32",
-      "suhu_max": 29.9,
+      "suhu_max": 30.2,
       "kelembapan_min": 76.0,
-      "hujan_mm": 16.3,
-      "angin_max": 7.7
+      "hujan_mm": 9.6,
+      "angin_max": 7.0
     },
     "Kab. Hulu Sungai Utara": {
       "kabupaten": "Kab. Hulu Sungai Utara",
-      "tanggal": "2026-12-26",
-      "probabilitas": 22,
+      "tanggal": "2026-12-27",
+      "probabilitas": 21,
+      "kategori": "RENDAH",
+      "warna": "#2E7D32",
+      "suhu_max": 31.5,
+      "kelembapan_min": 67.0,
+      "hujan_mm": 9.5,
+      "angin_max": 6.7
+    },
+    "Kab. Kotabaru": {
+      "kabupaten": "Kab. Kotabaru",
+      "tanggal": "2026-12-27",
+      "probabilitas": 14,
+      "kategori": "RENDAH",
+      "warna": "#2E7D32",
+      "suhu_max": 31.2,
+      "kelembapan_min": 74.0,
+      "hujan_mm": 25.7,
+      "angin_max": 8.3
+    },
+    "Kab. Tabalong": {
+      "kabupaten": "Kab. Tabalong",
+      "tanggal": "2026-12-27",
+      "probabilitas": 16,
+      "kategori": "RENDAH",
+      "warna": "#2E7D32",
+      "suhu_max": 31.0,
+      "kelembapan_min": 69.0,
+      "hujan_mm": 10.6,
+      "angin_max": 5.4
+    },
+    "Kab. Tanah Bumbu": {
+      "kabupaten": "Kab. Tanah Bumbu",
+      "tanggal": "2026-12-27",
+      "probabilitas": 21,
       "kategori": "RENDAH",
       "warna": "#2E7D32",
       "suhu_max": 31.5,
       "kelembapan_min": 68.0,
-      "hujan_mm": 23.1,
-      "angin_max": 9.3
-    },
-    "Kab. Kotabaru": {
-      "kabupaten": "Kab. Kotabaru",
-      "tanggal": "2026-12-26",
-      "probabilitas": 17,
-      "kategori": "RENDAH",
-      "warna": "#2E7D32",
-      "suhu_max": 31.0,
-      "kelembapan_min": 72.0,
-      "hujan_mm": 34.6,
-      "angin_max": 10.6
-    },
-    "Kab. Tabalong": {
-      "kabupaten": "Kab. Tabalong",
-      "tanggal": "2026-12-26",
-      "probabilitas": 20,
-      "kategori": "RENDAH",
-      "warna": "#2E7D32",
-      "suhu_max": 31.5,
-      "kelembapan_min": 70.0,
-      "hujan_mm": 30.8,
-      "angin_max": 8.8
-    },
-    "Kab. Tanah Bumbu": {
-      "kabupaten": "Kab. Tanah Bumbu",
-      "tanggal": "2026-12-26",
-      "probabilitas": 19,
-      "kategori": "RENDAH",
-      "warna": "#2E7D32",
-      "suhu_max": 31.4,
-      "kelembapan_min": 70.0,
-      "hujan_mm": 19.1,
-      "angin_max": 9.0
+      "hujan_mm": 22.6,
+      "angin_max": 8.2
     },
     "Kab. Tanah Laut": {
       "kabupaten": "Kab. Tanah Laut",
-      "tanggal": "2026-12-26",
-      "probabilitas": 10,
-      "kategori": "RENDAH",
-      "warna": "#2E7D32",
-      "suhu_max": 29.8,
-      "kelembapan_min": 78.0,
-      "hujan_mm": 19.5,
-      "angin_max": 15.7
-    },
-    "Kab. Tapin": {
-      "kabupaten": "Kab. Tapin",
-      "tanggal": "2026-12-26",
-      "probabilitas": 27,
-      "kategori": "RENDAH",
-      "warna": "#2E7D32",
-      "suhu_max": 32.0,
-      "kelembapan_min": 65.0,
-      "hujan_mm": 19.6,
-      "angin_max": 10.6
-    },
-    "Kab.Kotabaru": {
-      "kabupaten": "Kab.Kotabaru",
-      "tanggal": "2026-12-26",
-      "probabilitas": 27,
-      "kategori": "RENDAH",
-      "warna": "#2E7D32",
-      "suhu_max": 31.9,
-      "kelembapan_min": 65.0,
-      "hujan_mm": 12.9,
-      "angin_max": 11.0
-    },
-    "Kota Banjarbaru": {
-      "kabupaten": "Kota Banjarbaru",
-      "tanggal": "2026-12-26",
+      "tanggal": "2026-12-27",
       "probabilitas": 7,
       "kategori": "RENDAH",
       "warna": "#2E7D32",
-      "suhu_max": 29.7,
-      "kelembapan_min": 78.0,
-      "hujan_mm": 25.4,
-      "angin_max": 12.2
+      "suhu_max": 29.2,
+      "kelembapan_min": 77.0,
+      "hujan_mm": 5.3,
+      "angin_max": 13.4
     },
-    "Kota Banjarmasin": {
-      "kabupaten": "Kota Banjarmasin",
-      "tanggal": "2026-12-26",
-      "probabilitas": 16,
+    "Kab. Tapin": {
+      "kabupaten": "Kab. Tapin",
+      "tanggal": "2026-12-27",
+      "probabilitas": 37,
+      "kategori": "SEDANG",
+      "warna": "#FBC02D",
+      "suhu_max": 30.4,
+      "kelembapan_min": 72.0,
+      "hujan_mm": 4.4,
+      "angin_max": 8.8
+    },
+    "Kab.Kotabaru": {
+      "kabupaten": "Kab.Kotabaru",
+      "tanggal": "2026-12-27",
+      "probabilitas": 13,
       "kategori": "RENDAH",
       "warna": "#2E7D32",
       "suhu_max": 30.6,
       "kelembapan_min": 71.0,
-      "hujan_mm": 17.3,
-      "angin_max": 10.0
+      "hujan_mm": 10.9,
+      "angin_max": 6.8
+    },
+    "Kota Banjarbaru": {
+      "kabupaten": "Kota Banjarbaru",
+      "tanggal": "2026-12-27",
+      "probabilitas": 16,
+      "kategori": "RENDAH",
+      "warna": "#2E7D32",
+      "suhu_max": 30.8,
+      "kelembapan_min": 71.0,
+      "hujan_mm": 5.6,
+      "angin_max": 9.6
+    },
+    "Kota Banjarmasin": {
+      "kabupaten": "Kota Banjarmasin",
+      "tanggal": "2026-12-27",
+      "probabilitas": 17,
+      "kategori": "RENDAH",
+      "warna": "#2E7D32",
+      "suhu_max": 30.8,
+      "kelembapan_min": 71.0,
+      "hujan_mm": 6.3,
+      "angin_max": 10.1
     }
   }
 }
