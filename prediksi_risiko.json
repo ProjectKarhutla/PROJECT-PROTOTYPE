@@ -1,7 +1,18 @@
 {
-  "waktu_analisis": "25 Dec 2026, 10:18 WITA",
+  "waktu_analisis": "25 Dec 2026, 11:13 WITA",
   "tanggal_prediksi": "2026-12-26",
   "wilayah": {
+    "Kab. Balangan": {
+      "kabupaten": "Kab. Balangan",
+      "tanggal": "2026-12-26",
+      "probabilitas": 26,
+      "kategori": "RENDAH",
+      "warna": "#2E7D32",
+      "suhu_max": 31.8,
+      "kelembapan_min": 67.0,
+      "hujan_mm": 20.1,
+      "angin_max": 11.5
+    },
     "Kab. Banjar": {
       "kabupaten": "Kab. Banjar",
       "tanggal": "2026-12-26",
