@@ -1,5 +1,5 @@
 {
-  "waktu_analisis": "26 Dec 2026, 17:42 WITA",
+  "waktu_analisis": "26 Dec 2026, 18:14 WITA",
   "tanggal_prediksi": "2026-12-27",
   "wilayah": {
     "Kab. Balangan": {
@@ -111,50 +111,6 @@
       "kelembapan_min": 78.0,
       "hujan_mm": 18.3,
       "angin_max": 18.7
-    },
-    "Kab. Tapin": {
-      "kabupaten": "Kab. Tapin",
-      "tanggal": "2026-12-27",
-      "probabilitas": 21,
-      "kategori": "RENDAH",
-      "warna": "#2E7D32",
-      "suhu_max": 31.2,
-      "kelembapan_min": 70.0,
-      "hujan_mm": 17.6,
-      "angin_max": 12.1
-    },
-    "Kab.Kotabaru": {
-      "kabupaten": "Kab.Kotabaru",
-      "tanggal": "2026-12-27",
-      "probabilitas": 5,
-      "kategori": "RENDAH",
-      "warna": "#2E7D32",
-      "suhu_max": 28.9,
-      "kelembapan_min": 75.0,
-      "hujan_mm": 13.9,
-      "angin_max": 10.4
-    },
-    "Kota Banjarbaru": {
-      "kabupaten": "Kota Banjarbaru",
-      "tanggal": "2026-12-27",
-      "probabilitas": 21,
-      "kategori": "RENDAH",
-      "warna": "#2E7D32",
-      "suhu_max": 30.9,
-      "kelembapan_min": 70.0,
-      "hujan_mm": 31.8,
-      "angin_max": 13.8
-    },
-    "Kota Banjarmasin": {
-      "kabupaten": "Kota Banjarmasin",
-      "tanggal": "2026-12-27",
-      "probabilitas": 18,
-      "kategori": "RENDAH",
-      "warna": "#2E7D32",
-      "suhu_max": 30.9,
-      "kelembapan_min": 70.0,
-      "hujan_mm": 23.4,
-      "angin_max": 10.7
     }
   }
 }
