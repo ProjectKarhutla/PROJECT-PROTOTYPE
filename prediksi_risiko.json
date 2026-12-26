@@ -1,38 +1,49 @@
 {
-  "waktu_analisis": "27 Dec 2026, 03:55 WITA",
+  "waktu_analisis": "27 Dec 2026, 04:17 WITA",
   "tanggal_prediksi": "2026-12-28",
   "wilayah": {
     "Kab. Balangan": {
       "kabupaten": "Kab. Balangan",
       "tanggal": "2026-12-28",
-      "probabilitas": 47,
-      "kategori": "SEDANG",
-      "warna": "#FBC02D",
-      "suhu_max": 31.2,
+      "probabilitas": 27,
+      "kategori": "RENDAH",
+      "warna": "#2E7D32",
+      "suhu_max": 32.0,
       "kelembapan_min": 64.0,
-      "hujan_mm": 3.0,
+      "hujan_mm": 7.2,
       "angin_max": 8.7
     },
     "Kab. Banjar": {
       "kabupaten": "Kab. Banjar",
       "tanggal": "2026-12-28",
-      "probabilitas": 19,
+      "probabilitas": 22,
       "kategori": "RENDAH",
       "warna": "#2E7D32",
-      "suhu_max": 31.3,
+      "suhu_max": 31.8,
       "kelembapan_min": 70.0,
-      "hujan_mm": 12.4,
+      "hujan_mm": 22.4,
       "angin_max": 9.7
+    },
+    "Kab. Batola": {
+      "kabupaten": "Kab. Batola",
+      "tanggal": "2026-12-28",
+      "probabilitas": 29,
+      "kategori": "RENDAH",
+      "warna": "#2E7D32",
+      "suhu_max": 32.5,
+      "kelembapan_min": 65.0,
+      "hujan_mm": 14.2,
+      "angin_max": 10.0
     },
     "Kab. Hulu Sungai Selatan": {
       "kabupaten": "Kab. Hulu Sungai Selatan",
       "tanggal": "2026-12-28",
-      "probabilitas": 45,
-      "kategori": "SEDANG",
-      "warna": "#FBC02D",
-      "suhu_max": 30.5,
+      "probabilitas": 28,
+      "kategori": "RENDAH",
+      "warna": "#2E7D32",
+      "suhu_max": 32.0,
       "kelembapan_min": 66.0,
-      "hujan_mm": 4.4,
+      "hujan_mm": 9.3,
       "angin_max": 11.9
     },
     "Kab. Hulu Sungai Tengah": {
@@ -43,8 +54,19 @@
       "warna": "#2E7D32",
       "suhu_max": 31.8,
       "kelembapan_min": 67.0,
-      "hujan_mm": 6.3,
+      "hujan_mm": 8.3,
       "angin_max": 11.9
+    },
+    "Kab. Hulu Sungai Utara": {
+      "kabupaten": "Kab. Hulu Sungai Utara",
+      "tanggal": "2026-12-28",
+      "probabilitas": 35,
+      "kategori": "SEDANG",
+      "warna": "#FBC02D",
+      "suhu_max": 33.3,
+      "kelembapan_min": 60.0,
+      "hujan_mm": 16.0,
+      "angin_max": 6.9
     },
     "Kab. Kotabaru": {
       "kabupaten": "Kab. Kotabaru",
@@ -67,6 +89,17 @@
       "kelembapan_min": 67.0,
       "hujan_mm": 10.9,
       "angin_max": 7.5
+    },
+    "Kab. Tanah Bumbu": {
+      "kabupaten": "Kab. Tanah Bumbu",
+      "tanggal": "2026-12-28",
+      "probabilitas": 28,
+      "kategori": "RENDAH",
+      "warna": "#2E7D32",
+      "suhu_max": 32.7,
+      "kelembapan_min": 65.0,
+      "hujan_mm": 23.6,
+      "angin_max": 6.8
     },
     "Kab. Tanah Laut": {
       "kabupaten": "Kab. Tanah Laut",
