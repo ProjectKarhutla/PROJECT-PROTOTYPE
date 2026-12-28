@@ -1,5 +1,5 @@
 {
-  "waktu_analisis": "29 Dec 2026, 05:27 WITA",
+  "waktu_analisis": "29 Dec 2026, 06:02 WITA",
   "tanggal_prediksi": "2026-12-30",
   "wilayah": {
     "Kab. Balangan": {
@@ -34,17 +34,6 @@
       "kelembapan_min": 67.0,
       "hujan_mm": 10.2,
       "angin_max": 8.2
-    },
-    "Kab. Hulu Sungai Selatan": {
-      "kabupaten": "Kab. Hulu Sungai Selatan",
-      "tanggal": "2026-12-30",
-      "probabilitas": 20,
-      "kategori": "RENDAH",
-      "warna": "#2E7D32",
-      "suhu_max": 31.4,
-      "kelembapan_min": 69.0,
-      "hujan_mm": 17.3,
-      "angin_max": 8.7
     },
     "Kab. Hulu Sungai Tengah": {
       "kabupaten": "Kab. Hulu Sungai Tengah",
