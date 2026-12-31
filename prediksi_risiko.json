@@ -1,5 +1,5 @@
 {
-  "waktu_analisis": "01 Jan 2027, 07:26 WITA",
+  "waktu_analisis": "01 Jan 2027, 07:55 WITA",
   "tanggal_prediksi": "2027-01-02",
   "wilayah": {
     "Kab. Balangan": {
@@ -45,6 +45,28 @@
       "kelembapan_min": 75.0,
       "hujan_mm": 9.4,
       "angin_max": 10.6
+    },
+    "Kab. Hulu Sungai Tengah": {
+      "kabupaten": "Kab. Hulu Sungai Tengah",
+      "tanggal": "2027-01-02",
+      "probabilitas": 7,
+      "kategori": "RENDAH",
+      "warna": "#2E7D32",
+      "suhu_max": 29.6,
+      "kelembapan_min": 74.0,
+      "hujan_mm": 11.7,
+      "angin_max": 7.6
+    },
+    "Kab. Hulu Sungai Utara": {
+      "kabupaten": "Kab. Hulu Sungai Utara",
+      "tanggal": "2027-01-02",
+      "probabilitas": 8,
+      "kategori": "RENDAH",
+      "warna": "#2E7D32",
+      "suhu_max": 29.6,
+      "kelembapan_min": 74.0,
+      "hujan_mm": 10.5,
+      "angin_max": 9.7
     },
     "Kab. Kotabaru": {
       "kabupaten": "Kab. Kotabaru",
