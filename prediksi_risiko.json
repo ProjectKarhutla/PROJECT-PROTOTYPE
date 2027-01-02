@@ -1,5 +1,5 @@
 {
-  "waktu_analisis": "02 Jan 2027, 19:10 WITA",
+  "waktu_analisis": "02 Jan 2027, 19:38 WITA",
   "tanggal_prediksi": "2027-01-03",
   "wilayah": {
     "Kab. Balangan": {
@@ -133,28 +133,6 @@
       "kelembapan_min": 85.0,
       "hujan_mm": 9.0,
       "angin_max": 9.1
-    },
-    "Kota Banjarbaru": {
-      "kabupaten": "Kota Banjarbaru",
-      "tanggal": "2027-01-03",
-      "probabilitas": 13,
-      "kategori": "RENDAH",
-      "warna": "#2E7D32",
-      "suhu_max": 30.0,
-      "kelembapan_min": 71.0,
-      "hujan_mm": 18.9,
-      "angin_max": 10.4
-    },
-    "Kota Banjarmasin": {
-      "kabupaten": "Kota Banjarmasin",
-      "tanggal": "2027-01-03",
-      "probabilitas": 17,
-      "kategori": "RENDAH",
-      "warna": "#2E7D32",
-      "suhu_max": 30.5,
-      "kelembapan_min": 69.0,
-      "hujan_mm": 16.0,
-      "angin_max": 10.3
     }
   }
 }
